@@ -36,20 +36,21 @@ Sul telefono la guardia ha una home sua, che scorre tutta insieme: in cima la ca
 - **Sul telefono** la parte in alto della home resta quella di Pocket (il nome del reparto, la data e la card del Reparto col tondo). Sotto, "Da fare oggi" e "A portata di mano" hanno il titolo pieno, non in maiuscoletto; gli elenchi stanno in riquadri più arrotondati con un'ombra lieve, e ogni voce ha l'icona in un riquadrino colorato (Ricoveri rame, Dimissioni azzurro, Post-degenze verde, Rubrica viola, Aggiorna consegne rame). Lo stesso vale per la guardia e per gli elenchi delle pagine. In alto, accanto a "EO Pocket", c'è la scritta "evolution".
 - **Al PC** (finestra di almeno 1100 pixel) c'è a sinistra una **barra laterale** fissa:
   - in alto il nome, il reparto e il tasto luna/sole che cambia tema;
-  - **Giro**: Scrivania, Reparto (coi pazienti), Diari da copiare (apre il primo da copiare) e Ricoveri;
-  - **Settori**: ogni settore col pallino (azzurro iniziato, verde tutti copiati) e i visti sul totale; un clic apre il settore;
+  - **Giro**: Scrivania, Reparto, Diari da copiare (apre il primo da copiare) e Ricoveri;
+  - **Settori**: ogni settore col pallino (azzurro iniziato, verde tutti copiati); un clic apre il settore;
   - **A portata**: Dimissioni, Aggiorna consegne (Consegne weekend nei festivi), Post-degenze, Rubrica, Strumenti e Modalità guardia (o Esci dalla guardia);
   - in fondo l'account, con lo stato della sincronizzazione.
   
-  Sulla scrivania, in alto, ci sono la data con il numero dei pazienti, il saluto grande ("Buongiorno, Aurelio") e a destra il Reparto col suo tondo. Sotto ci sono **quattro tessere**, ciascuna col suo disegnino:
-  - Visti (la fila dei letti di oggi con "ora");
-  - Diari da copiare (i fogli);
-  - Critici (il radar, coi letti);
-  - Dimissioni di oggi e domani (l'arco).
+  Sulla scrivania, in alto, ci sono la data col settore e i suoi pazienti ("Settore B · 13 pazienti") e il saluto grande. Ogni numero compare una volta sola: l'avanzamento del giro sta solo nel tondo, diari e critici nell'elenco, e la barra laterale non ha numeri (serve solo a spostarsi). Sotto il saluto ci sono le **quattro tessere del radar**, con quello che l'elenco non dice e che di solito si scopre aprendo i diari uno per uno. Contano il settore scelto (o tutti i settori, finché non se n'è scelto uno):
+  - **Antibiotici da rivalutare**: quelli dalla VII giornata, col farmaco e la giornata (dalla XIV con la riga rossa);
+  - **Esami domani**: chi ha gli esami di controllo;
+  - **Dimissioni** di oggi e domani, con "lettera da scrivere" (e la riga rossa) se manca;
+  - **Isolamenti**, col germe.
   
-  Accanto al saluto c'è la pillola del giro ("Continua il giro · Settore B", "Inizia il giro…", in guardia "Guardia · …"); a destra il settore coi visti e il tondo. Sotto le tessere ci sono due card:
+  In guardia le tessere diventano Da fare in guardia, Ricoveri dal PS, Critici e Isolamenti. Ogni tessera mostra fino a tre letti, col cognome se c'è; un tocco su un letto lo apre nella card "Il prossimo" (con "Dal radar"), anche se non è nell'elenco.
+  Accanto al saluto c'è la pillola del giro ("Continua il giro · Settore B", "Inizia il giro…", in guardia "Guardia · …"); a destra il settore coi visti e i copiati e il tondo. Sotto le tessere ci sono due card:
   - a sinistra **Il prossimo**: il paziente da fare adesso (all'inizio il primo dell'elenco: un diario da copiare o un critico da vedere), col letto, il nome e la pillola dello stato (Critico, Da copiare, Da vedere, Copiato); sotto settore, età, patologia, giornata e isolamento. Poi tre riquadri (parametri dell'ultima visita, antibiotico in corso con la sua giornata, esami) e i provvedimenti dell'ultimo diario. In fondo le azioni: "Apri il diario" (a tutto schermo) se il paziente è già visto, altrimenti "Inizia la visita" e "Diario di ieri"; "Dopo" passa al prossimo;
-  - a destra **Da fare oggi**, l'elenco di sempre (diari da copiare, da vedere, lettere e consegne, fatto oggi), con quanti sono fatti. Un clic sceglie la riga e la mostra nella card; un secondo clic su un diario lo apre a tutto schermo. In guardia, al suo posto, ci sono letti liberi e ricoveri dal PS.
+  - a destra **Da fare oggi**, l'elenco di sempre (diari da copiare, da vedere, lettere e consegne, fatto oggi), con quanti sono fatti. "Da vedere" conta i pazienti (i critici, in una riga ciascuno, e gli altri nella riga del giro: "altri 4 pazienti da vedere"). Un clic sceglie la riga e la mostra nella card; un secondo clic su un diario lo apre a tutto schermo. In guardia, al suo posto, ci sono letti liberi e ricoveri dal PS.
 
   Invio apre il diario (o inizia la visita), ↑ ↓ scelgono. Un clic su una tessera porta dove serve. In guardia le tessere diventano Da fare in guardia, Ricoveri dal PS, Critici e Dimissioni. Sugli schermi bassi (sotto i 940 pixel di altezza) le tessere restano senza disegnino. I link in fondo alla pagina spariscono, perché stanno nella barra.
 - **Il diario** (sul telefono e al PC) ha in alto lo stato in una pillola ("Da copiare" o "Copiato") e l'ora della visita ("Visto alle 10:25"). Sotto c'è il letto col nome del paziente ("9.2 · Greco Lucia") e, più piccoli, età, patologia e giornata di degenza ("84 anni · scompenso cardiaco · 7ª giornata", contata dal giorno in cui è nata la scheda del letto). Esame obiettivo, Esami e Provvedimenti stanno ciascuno nel suo riquadro. Al PC, sul tasto Copia, c'è anche la "C".

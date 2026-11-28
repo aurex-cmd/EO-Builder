@@ -26497,6 +26497,29 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .pe-ris-tel .pe-ris-r{ padding:10px; }
   html.pe-cerca-su body{ overflow:hidden; }
 
+
+  /* IL RADAR: tessere senza disegnino, col conto a destra e i letti sotto */
+  .pe-kpi{ padding:16px 16px 14px; cursor:default; }
+  .pe-kpi:hover{ transform:none; }
+  .pe-kpi .pe-kpi-lab{ display:flex; align-items:center; gap:10px; width:100%; margin:0; padding:0; border:0; background:none; color:var(--m-ink); font:500 15px var(--m-sans); text-align:left; white-space:nowrap; }
+  .pe-kpi button.pe-kpi-lab{ cursor:pointer; }
+  .pe-kpi .pe-kpi-lab > span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .pe-kpi-n{ font-size:30px; font-weight:700; letter-spacing:-.03em; line-height:1; color:var(--k); font-variant-numeric:tabular-nums; }
+  .pe-kpi-quieta .pe-kpi-n{ color:var(--m-faint); }
+  .pe-rv-lista{ display:flex; flex-direction:column; gap:4px; margin-top:12px; min-height:96px; }
+  .pe-rv{ display:flex; align-items:center; gap:9px; width:100%; min-width:0; padding:5px 8px; border:0; border-radius:10px; background:color-mix(in srgb, var(--k) 7%, var(--m-carta)); color:var(--m-ink-2); font:400 13.5px var(--m-sans); text-align:left; cursor:pointer; }
+  button.pe-rv:hover{ background:color-mix(in srgb, var(--k) 14%, var(--m-carta)); }
+  .pe-rv b{ flex:none; min-width:32px; padding:2px 6px; border-radius:7px; background:var(--m-carta); color:var(--k); font-size:12px; font-weight:800; text-align:center; }
+  .pe-rv span{ min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.3; }
+  .pe-rv i{ font-style:normal; font-weight:600; color:var(--m-ink); }
+  .pe-rv-forte{ box-shadow:inset 3px 0 0 var(--m-rosso); }
+  .pe-rv-testo{ cursor:default; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .pe-rv-testo b{ display:inline-block; margin-right:8px; }
+  .pe-rv-altri{ padding:2px 8px; font-size:12.5px; color:var(--m-muted); }
+  .pe-rv-vuoto{ display:flex; align-items:center; gap:8px; padding:6px 2px; font-size:13.5px; color:var(--m-muted); }
+  .pe-rv-vuoto svg{ width:15px; height:15px; color:var(--m-teal); }
+  .pe-kpis{ margin-top:20px; }
+  @media (max-height:860px){ .pe-rv-lista{ min-height:0; } }
   /* LA SCRIVANIA NUOVA: il saluto con la pillola del giro, il tondo a destra;
      sotto le tessere, a sinistra "Il prossimo" e a destra "Da fare oggi" */
   .pe-ciao h1{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 22px; }
@@ -30526,7 +30549,7 @@ function mpPassi(){
   } else if(inizio) resto.unshift({ k:'giro', ico:MP_ICO.giro, titolo:dove || 'Il giro di oggi', cambia:UI_MP && settori().length > 1 && sett !== RIC,
     sotto:`${tot} ${tot === 1 ? 'paziente' : 'pazienti'} da vedere`, azione:'Inizia il giro', vai:() => mpVai('visita') });
   else if(altri > 0) resto.push({ k:'giro', ico:MP_ICO.giro, titolo:sett ? `Il giro · ${dove}` : 'Il giro di oggi',
-    sotto:`${altri} ${altri === 1 ? 'paziente' : 'pazienti'} da vedere`, azione:'Apri il reparto', vai:() => mpVai('visita') });
+    sotto:`${UI_PE && critici.length ? 'altri ' : ''}${altri} ${altri === 1 ? 'paziente' : 'pazienti'} da vedere`, azione:'Apri il reparto', vai:() => mpVai('visita') });
   // scegliendo il settore, i critici di ieri non c'entrano ancora
   const passi = scegli ? resto : festa && guardia.vedere ? [...resto.slice(0, 1), ...critici, ...diari, ...resto.slice(1)] : inizio ? [...resto.slice(0, 1), ...critici, ...diari, ...resto.slice(1)] : [...critici, ...diari, ...resto];
   mpDopo = mpDopo.filter(k => passi.some(p => p.k === k));
@@ -30660,7 +30683,7 @@ function mpOggiPC(dati, saluto, frase, pk){
       <span class="mp-tessera${p.fattoOk ? ' mp-t-cop' : p.stato ? ' mp-t-' + p.stato : ''}">${p.ico || esc(p.et || '')}</span>
       <span class="mpd-rt"><b>${esc(p.titolo)}${UI_PE ? peRigaNome(p.letto) : ''}</b><small>${esc(p.sotto)}${UI_PE ? peRigaPat(p.letto) : ''}</small></span>${p.copiato || p.fattoOk ? `<i class="mpd-ok">${ICON.ok}</i>` : ''}
     </button>`;
-  const gruppo = ([t, v]) => `<p class="mpd-gr">${t}<span>${v.length}</span></p>${v.map(riga).join('')}`;
+  const gruppo = ([t, v]) => `<p class="mpd-gr">${t}<span>${UI_PE && t === 'Da vedere' && daVedere ? daVedere : v.length}</span></p>${v.map(riga).join('')}`;
   const giu = gruppi.filter(g => g[0] === 'Lettere e consegne' || g[0] === 'Fatto oggi');
   const su = gruppi.filter(g => !giu.includes(g));
   // niente più da fare: al posto dell'elenco, "Tutto fatto per oggi"
@@ -30767,7 +30790,9 @@ function pkApriLetto(nome, s, visita){
 }
 function mpDett(){
   const box = $m('#mpd-info'); if(!box) return;
-  const p = mpVoci.find(v => v.k === mpSel);
+  let p = mpVoci.find(v => v.k === mpSel);
+  // Pocket Evolution: un letto aperto dal radar o dalla ricerca, anche se non è nell'elenco
+  if(UI_PE && peFocus){ if(peFocus.sel === mpSel) p = { k:'pe|' + peFocus.nome, letto:peFocus.nome, titolo:peFocus.nome, sotto:'' }; else peFocus = null; }
   mpSelLetto = p && p.letto || null;
   if(!UI_MP) pkTondo(p);
   document.querySelectorAll('#mpd-lista [data-k]').forEach(r => r.setAttribute('aria-current', String(r.dataset.k === mpSel)));
@@ -31351,6 +31376,7 @@ if(!UI_MP) document.addEventListener('click', e => {
   else if(a === 'pe-diari') peDiari();
   else if(a === 'pe-visita') apriVisita(el.dataset.n);
   else if(a === 'pe-dopo') peDopo();
+  else if(a === 'pe-letto') peFocusLetto(el.dataset.n);
   else if(a === 'pk-apri-sett'){ const x = el.dataset.s; vai('visita', x === RIC ? { zoom:true, settore:RIC } : { zoom:true, settore:x }); }
 });
 
@@ -31386,59 +31412,63 @@ function peDimissioni(){
   const oggi = chiaveGiorno(Date.now()), domani = chiaveGiorno(Date.now() + 864e5);
   return { oggi:dim.filter(r => chiaveGiorno(r.data.getTime()) === oggi).length, domani:dim.filter(r => chiaveGiorno(r.data.getTime()) === domani).length };
 }
-// i disegnini in cima alle tessere: la fila dei letti di oggi con "ora",
-// i fogli, il radar dei critici, l'arco
-function peFila(n, visti, cop){
-  const tot = Math.max(1, Math.min(n, 18)), k = n > 18 ? 18 / n : 1;
-  const v = Math.round(visti * k), c = Math.round(cop * k);
-  const x0 = 18, x1 = 232, passo = tot > 1 ? (x1 - x0) / (tot - 1) : 0;
-  const xo = tot > 1 ? x0 + Math.max(0, v - 1) * passo : 125;
-  let pal = '';
-  for(let i = 0; i < tot; i++){
-    const x = x0 + i * passo, y = i % 3 === 1 ? 62 : 84;
-    pal += i < c ? `<circle cx="${x}" cy="${y}" r="7" class="pe-f-cop"/>` : i < v ? `<circle cx="${x}" cy="${y}" r="7" class="pe-f-vis"/>` : `<circle cx="${x}" cy="${y}" r="5.5" class="pe-f-da"/>`;
-  }
-  return `<svg viewBox="0 0 250 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><line x1="10" y1="84" x2="240" y2="84" class="pe-f-linea"/><line x1="10" y1="84" x2="${xo}" y2="84" class="pe-f-fatto"/>${v ? `<line x1="${xo}" y1="40" x2="${xo}" y2="104" class="pe-f-ora"/><text x="${xo}" y="122" text-anchor="middle" class="pe-f-t">ora</text>` : ''}${pal}</svg>`;
+// IL RADAR: quattro tessere con quello che l'elenco non dice e che di
+// solito si scopre aprendo i diari uno per uno. Di giorno: antibiotici da
+// rivalutare (dalla VII giornata), esami di controllo domani, dimissioni di
+// oggi e domani (con la lettera), isolamenti col germe. In guardia: da
+// fare, ricoveri dal PS, critici e isolamenti. Un letto toccato si apre
+// nella card "Il prossimo"
+function peRadarDati(sett, dati){
+  const ss = sett ? [sett] : settori();
+  const nomi = [...new Set(ss.flatMap(x => mpNomi(x).map(y => y[0])))];
+  const atb = [], esami = [], dim = [], iso = [], crit = [];
+  const lettere = new Set((dati.passi || []).filter(q => q.stato === 'lettera' && q.letto).map(q => q.letto));
+  nomi.forEach(n => {
+    const i = infoLetto(n);
+    if(i.critico) crit.push([n, i.vistoOggi ? 'visto' : 'da vedere', !i.vistoOggi]);
+    if(!i.occupato) return;
+    if(i.pall.esamiDomani) esami.push([n, 'esami di controllo']);
+    if(i.pall.dimOggi || i.pall.dimDomani) dim.push([n, `${i.pall.dimOggi ? 'oggi' : 'domani'}${lettere.has(n) ? ' · lettera da scrivere' : ''}`, lettere.has(n)]);
+    if(i.iso){ let g = ''; try{ const st = statoScheda(i.id, i.p); g = ((isolamentoPerLetto(n, st && st.isolamento) || {}).germe || '').trim(); } catch(e){} iso.push([n, g || 'isolamento', false]); }
+    try{ ((calcolaAiuti(i.p, i.id) || {}).atb || []).forEach(a => { if(a.giorni >= 7) atb.push([n, `${a.nome} ${numeroRomano(a.giorni)}`, a.giorni >= 14]); }); } catch(e){}
+  });
+  atb.sort((x, y) => (y[2] - x[2]));
+  return { atb, esami, dim, iso, crit };
 }
-const peFogli = () => `<svg viewBox="0 0 250 140" aria-hidden="true"><rect x="64" y="30" width="68" height="88" rx="9" class="pe-g-foglio" transform="rotate(-8 98 74)"/><rect x="92" y="24" width="68" height="88" rx="9" class="pe-g-foglio"/><g class="pe-g-righe"><line x1="104" y1="44" x2="148" y2="44"/><line x1="104" y1="56" x2="140" y2="56"/><line x1="104" y1="68" x2="150" y2="68"/><line x1="104" y1="80" x2="130" y2="80"/></g><g transform="rotate(7 156 66)"><rect x="122" y="20" width="68" height="88" rx="9" class="pe-g-foglio pe-g-sopra"/><g class="pe-g-righe"><line x1="134" y1="40" x2="176" y2="40"/><line x1="134" y1="52" x2="168" y2="52"/></g><circle cx="170" cy="90" r="11" class="pe-g-bollo"/><path d="M165 90l3.5 3.5 6.5-7" class="pe-g-baffo"/></g></svg>`;
-function peRadar(n){
-  const punti = [[85, 72], [160, 58], [112, 44], [176, 92], [70, 100], [140, 30]];
-  return `<svg viewBox="0 0 250 140" aria-hidden="true"><circle cx="125" cy="150" r="120" class="pe-r-alone"/><g class="pe-r-giri"><circle cx="125" cy="108" r="28"/><circle cx="125" cy="108" r="54"/><circle cx="125" cy="108" r="80"/><line x1="125" y1="18" x2="125" y2="140"/></g>${punti.slice(0, Math.min(n, 6)).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" class="pe-r-p"/>`).join('')}${n ? '' : '<circle cx="125" cy="52" r="6" class="pe-r-vuoto"/>'}</svg>`;
+function peTesseraR(cl, ic, nome, voci, vuoto, attr){
+  const riga = ([n, t, forte]) => `<button class="pe-rv${forte ? ' pe-rv-forte' : ''}" data-mp="pe-letto" data-n="${esc(n)}"><b>${peLetto(n)}</b><span>${peCognomeDi(n)}${esc(t)}</span></button>`;
+  const lista = voci.length ? voci.slice(0, 3).map(riga).join('') + (voci.length > 3 ? `<span class="pe-rv-altri">e altri ${voci.length - 3}</span>` : '') : `<span class="pe-rv-vuoto">${ICON.ok}${vuoto}</span>`;
+  return `<div class="pe-kpi ${cl}${voci.length ? '' : ' pe-kpi-quieta'}"><${attr ? 'button' : 'div'} class="pe-kpi-lab" ${attr || ''}><i class="pe-chip">${ic}</i><span>${nome}</span><b class="pe-kpi-n">${voci.length}</b></${attr ? 'button' : 'div'}><div class="pe-rv-lista">${lista}</div></div>`;
 }
-function peArco(f){
-  const a = Math.PI * (1 - Math.max(.04, Math.min(1, f)));
-  const x = 125 + 65 * Math.cos(a), y = 110 - 65 * Math.sin(a);
-  return `<svg viewBox="0 0 250 140" aria-hidden="true"><path d="M60 110a65 65 0 0 1 130 0" class="pe-a-f"/><path d="M60 110A65 65 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" class="pe-a-p"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" class="pe-a-c"/><g class="pe-a-t"><line x1="46" y1="110" x2="40" y2="110"/><line x1="125" y1="31" x2="125" y2="25"/><line x1="204" y1="110" x2="210" y2="110"/><line x1="70" y1="55" x2="66" y2="51"/><line x1="180" y1="55" x2="184" y2="51"/></g></svg>`;
-}
-const peTessera = (cl, attr, viz, ic, nome, num, sotto) => `<button class="pe-kpi ${cl}" ${attr}><span class="pe-kpi-viz">${viz}</span><span class="pe-kpi-lab"><i class="pe-chip">${ic}</i>${nome}</span><span class="pe-kpi-num">${num}</span><span class="pe-kpi-sub">${sotto}</span></button>`;
-// la testa della scrivania: la data e i pazienti in piccolo, il saluto
-// grande, il Reparto col suo tondo a destra; sotto le quattro tessere
+const peCognomeDi = n => { const a = pePaziente(n); return a && a.nome ? `<i>${esc(peCognome(a.nome))}</i> · ` : ''; };
+// la testa della scrivania: la data e il settore in piccolo, il saluto
+// grande con la pillola del giro, il tondo a destra; sotto il radar
 function peTesta(saluto, reparto, dati, guardia){
-  const sett = settoreScelto(), st = peConti(sett), tutti = peConti(null);
+  const sett = settoreScelto(), st = peConti(sett);
   const data = new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' });
-  const critici = Object.keys(loadCritici());
-  const dim = peDimissioni(), lettere = (dati.passi || []).filter(p => p.stato === 'lettera').length;
-  const daCop = st.visti - st.cop;
-  const critDa = critici.filter(n => !infoLetto(n).vistoOggi).length;
-  const pill = (cl, t) => `<em class="pe-pill ${cl}">${t}</em>`;
+  const r = peRadarDati(sett, dati);
+  const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const PILLOLA = ico('<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="m9.5 9.5 5 5"/>');
+  const PROVETTA = ico('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>');
+  const SCUDO = ico('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>');
   let tessere;
   if(guardia){
-    const voci = vociGuardia(), aperte = voci.filter(v => !v.fatto).length, ps = arriviGuardia();
-    tessere = peTessera('pe-k-teal', 'data-mp="pc-sel" data-k="gu|pc"', peFila(voci.length || 1, voci.length - aperte, voci.length - aperte), PE_ICO.penna, 'Da fare in guardia', `${aperte}<small> / ${voci.length}</small>`, voci.length ? pill('pe-p-ok', `${voci.length - aperte} fatte`) : 'Niente da fare')
-      + peTessera('pe-k-rame', 'data-mp="pc-sel" data-k="gu|pc"', peFogli(), PE_ICO.amb, 'Ricoveri dal PS', ps.length, ps.length ? `nel turno · sei il ${esc(guIo())}` : 'Nessuno nel turno')
-      + peTessera('pe-k-lilla', 'data-m="reparto-guardia"', peRadar(critici.length), PE_ICO.stella, 'Critici', critici.length, critici.length ? critici.slice(0, 4).map(peLetto).join(' · ') : 'Nessuno segnalato')
-      + peTessera('pe-k-blu', 'data-m="pagina" data-p="dimissioni"', peArco((dim.oggi + dim.domani) / Math.max(4, dim.oggi + dim.domani + 1)), ICON.calendario, 'Dimissioni', dim.oggi + dim.domani, dim.oggi ? `${dim.oggi} oggi · ${dim.domani} domani` : 'oggi e domani');
+    const voci = vociGuardia().filter(v => !v.fatto), ps = arriviGuardia();
+    tessere = `<div class="pe-kpi pe-k-teal${voci.length ? '' : ' pe-kpi-quieta'}"><button class="pe-kpi-lab" data-mp="pc-sel" data-k="gu|pc"><i class="pe-chip">${PE_ICO.penna}</i><span>Da fare in guardia</span><b class="pe-kpi-n">${voci.length}</b></button><div class="pe-rv-lista">${voci.length ? voci.slice(0, 3).map(v => `<span class="pe-rv pe-rv-testo">${v.letto ? `<b>${esc(v.letto)}</b>` : ''}${esc(v.t || '')}</span>`).join('') : `<span class="pe-rv-vuoto">${ICON.ok}Niente da fare</span>`}</div></div>`
+      + `<div class="pe-kpi pe-k-rame${ps.length ? '' : ' pe-kpi-quieta'}"><button class="pe-kpi-lab" data-mp="pc-sel" data-k="gu|pc"><i class="pe-chip">${PE_ICO.amb}</i><span>Ricoveri dal PS</span><b class="pe-kpi-n">${ps.length}</b></button><div class="pe-rv-lista">${ps.length ? ps.slice(0, 3).map(a => `<span class="pe-rv pe-rv-testo"><b>${esc(a.rep || '')}</b>${esc(((a.cognome || '') + ' ' + (a.nome || '')).trim())}${a.eta ? ', ' + esc(a.eta) : ''}</span>`).join('') : `<span class="pe-rv-vuoto">${ICON.ok}Nessuno nel turno</span>`}</div></div>`
+      + peTesseraR('pe-k-lilla', PE_ICO.stella, 'Critici', r.crit, 'Nessun critico', 'data-m="reparto-guardia"')
+      + peTesseraR('pe-k-blu', SCUDO, 'Isolamenti', r.iso, 'Nessun isolamento');
   } else {
-    tessere = peTessera('pe-k-teal', 'data-m="reparto"', peFila(st.n, st.visti, st.cop), ICON.steto, sett ? `Visti · ${esc(sett === RIC ? 'Ricoveri' : 'Settore ' + letteraSettore(sett))}` : 'Visti oggi', `${st.visti}<small> / ${st.n}</small>`, st.n - st.visti ? pill('pe-p-ok', `${st.n - st.visti} da vedere`) : st.n ? pill('pe-p-ok', 'tutti visti') : 'Nessun letto')
-      + peTessera('pe-k-rame', 'data-mp="pe-diari"', peFogli(), PE_ICO.penna, 'Diari da copiare', daCop, st.cop ? `${pill('pe-p-ok', `${st.cop} copiat${st.cop === 1 ? 'o' : 'i'}`)}su ${st.visti} vist${st.visti === 1 ? 'o' : 'i'}` : st.visti ? `su ${st.visti} vist${st.visti === 1 ? 'o' : 'i'}` : 'ancora nessun diario')
-      + peTessera('pe-k-lilla', 'data-m="reparto"', peRadar(critici.length), PE_ICO.stella, 'Critici', critici.length, critici.length ? critici.slice(0, 3).map(peLetto).join(' · ') + (critDa ? ` · <b class="pe-crit-da">${critDa} da vedere</b>` : '') : 'Nessuno segnalato')
-      + peTessera('pe-k-blu', 'data-m="pagina" data-p="dimissioni"', peArco((dim.oggi + dim.domani) / Math.max(4, dim.oggi + dim.domani + 1)), ICON.calendario, 'Dimissioni', dim.oggi + dim.domani, lettere ? `${pill('pe-p-rame', `${lettere} letter${lettere === 1 ? 'a' : 'e'}`)}oggi e domani` : 'oggi e domani');
+    tessere = peTesseraR('pe-k-rame', PILLOLA, 'Antibiotici da rivalutare', r.atb, 'Nessuno oltre la VI giornata')
+      + peTesseraR('pe-k-teal', PROVETTA, 'Esami domani', r.esami, 'Nessuno in programma')
+      + peTesseraR('pe-k-blu', ICON.calendario, 'Dimissioni', r.dim, 'Nessuna oggi e domani', 'data-m="pagina" data-p="dimissioni"')
+      + peTesseraR('pe-k-lilla', SCUDO, 'Isolamenti', r.iso, 'Nessuno');
   }
-  const over = `${data} · ${tutti.n} ${tutti.n === 1 ? 'paziente' : 'pazienti'} oggi`;
   const nomeSett = sett ? (sett === RIC ? 'Ricoveri' : nomeSettore(sett)) : 'tutti i settori';
+  const over = `${data} · ${nomeSett} · ${st.n} ${st.n === 1 ? 'paziente' : 'pazienti'}`;
   const giro = guardia ? `Guardia · ${nomeSett}` : !st.visti ? `Inizia il giro · ${nomeSett}` : st.visti < st.n ? `Continua il giro · ${nomeSett}` : `Giro finito · ${nomeSett}`;
   return `<div class="pe-testa"><div class="pe-ciao"><p class="pe-over">${esc(over)}</p><h1>${esc(saluto)}<button class="pe-giro" data-m="reparto">${esc(giro)}${ICON.chev}</button></h1></div>
-    <button class="pe-anello" data-m="reparto" aria-label="Reparto: ${esc(nomeSett)}, ${st.visti} su ${st.n} visti"><span><b>${esc(nomeSett.replace(/^./, c => c.toUpperCase()))}</b><small>${st.visti} su ${st.n} vist${st.visti === 1 ? 'o' : 'i'}</small></span><i class="pe-tondo">${tondo(st.n ? st.visti / st.n * 100 : 0)}</i></button></div><div class="pe-kpis">${tessere}</div>`;
+    <button class="pe-anello" data-m="reparto" aria-label="Reparto: ${esc(nomeSett)}, ${st.visti} su ${st.n} visti"><span><b>${esc(nomeSett.replace(/^./, c => c.toUpperCase()))}</b><small>${st.visti} su ${st.n} vist${st.visti === 1 ? 'o' : 'i'}${st.visti ? ` · ${st.cop} copiat${st.cop === 1 ? 'o' : 'i'}` : ''}</small></span><i class="pe-tondo">${tondo(st.n ? st.visti / st.n * 100 : 0)}</i></button></div><div class="pe-kpis">${tessere}</div>`;
 }
 // la barra laterale
 function peSide(){
@@ -31449,17 +31479,12 @@ function peSide(){
   const festivo = eFestivo(new Date()), guardia = guardiaAttiva();
   const ss = ricoveratiEO().length ? [...settori(), RIC] : settori();
   const inSett = (M.vista === 'visita' || M.vista === 'diari');
-  const tutti = peConti(null), daCop = tutti.visti - tutti.cop;
-  let ric = []; try{ ric = loadRicoveri(); } catch(e){}
-  const ricOggi = ric.filter(r => isOggi(r.creatoIl)).length;
-  const dim = peDimissioni();
-  const pd = Object.values(caricaPostDegenze()).filter(p => avvisoPostDegenza(p) <= Date.now()).length;
   const voce = (attr, ic, t, n, on) => `<button class="pe-nav${on ? ' pe-on' : ''}" ${attr}${on ? ' aria-current="page"' : ''}>${ic}<span>${t}</span>${n ? `<em>${n}</em>` : ''}</button>`;
   const foglie = ss.map(x => {
     const st = statoSettore(x);
     const col = !st.n ? 'pe-d-vuoto' : st.cop === st.n ? 'pe-d-teal' : st.visti ? 'pe-d-blu' : 'pe-d-vuoto';
     const on = inSett && M.zoom && M.settore === x;
-    return `<button class="pe-leaf${on ? ' pe-on' : ''}" data-m="pe-sett" data-s="${esc(x)}"${on ? ' aria-current="page"' : ''}><i class="${col}"></i><span>${esc(x === RIC ? 'Ricoveri' : st.nome)}</span><em>${st.visti}/${st.n}</em></button>`;
+    return `<button class="pe-leaf${on ? ' pe-on' : ''}" data-m="pe-sett" data-s="${esc(x)}"${on ? ' aria-current="page"' : ''}><i class="${col}"></i><span>${esc(x === RIC ? 'Ricoveri' : st.nome)}</span></button>`;
   }).join('');
   const nome = nomeAccount(), dentro = statoAccount() === 'Connesso';
   const ini = (inizialiAccount && inizialiAccount()) || (nome ? nome.slice(0, 2).toUpperCase() : '');
@@ -31471,15 +31496,15 @@ function peSide(){
     <nav class="pe-scorre">
       <p class="pe-sec">Giro</p>
       ${voce('data-m="pe-vai" data-v="home"', PE_ICO.casa, 'Scrivania', '', M.vista === 'home')}
-      ${voce(festivo ? 'data-m="reparto-guardia"' : 'data-m="pe-vai" data-v="reparto"', ICON.steto, festivo ? 'Guardia · tutti i settori' : 'Reparto', tutti.n, inSett && !M.zoom)}
-      ${voce('data-mp="pe-diari"', PE_ICO.penna, 'Diari da copiare', daCop, false)}
-      ${voce('data-m="pe-vai" data-v="app" data-p="ricoveri"', ICON.ricoveri, 'Ricoveri', ricOggi ? `${ricOggi} oggi` : '', M.vista === 'app' && M.pag === 'ricoveri')}
+      ${voce(festivo ? 'data-m="reparto-guardia"' : 'data-m="pe-vai" data-v="reparto"', ICON.steto, festivo ? 'Guardia · tutti i settori' : 'Reparto', '', inSett && !M.zoom)}
+      ${voce('data-mp="pe-diari"', PE_ICO.penna, 'Diari da copiare', '', false)}
+      ${voce('data-m="pe-vai" data-v="app" data-p="ricoveri"', ICON.ricoveri, 'Ricoveri', '', M.vista === 'app' && M.pag === 'ricoveri')}
       <p class="pe-sec">Settori</p>
       <div class="pe-tree">${foglie}</div>
       <p class="pe-sec">A portata</p>
-      ${voce('data-m="pe-vai" data-v="app" data-p="dimissioni"', ICON.calendario, 'Dimissioni', dim.oggi + dim.domani || '', M.vista === 'app' && M.pag === 'dimissioni')}
+      ${voce('data-m="pe-vai" data-v="app" data-p="dimissioni"', ICON.calendario, 'Dimissioni', '', M.vista === 'app' && M.pag === 'dimissioni')}
       ${festivo ? voce('data-m="pe-vai" data-v="app" data-p="consegne"', ICON.consegne, 'Consegne weekend', '', M.vista === 'app' && M.pag === 'consegne') : voce('data-m="pe-vai" data-v="aggcons"', ICON.consegne, 'Aggiorna consegne', '', M.vista === 'aggcons')}
-      ${voce('data-m="pe-vai" data-v="app" data-p="postdegenze"', ICON.postdegenze, 'Post-degenze', pd || '', M.vista === 'app' && M.pag === 'postdegenze')}
+      ${voce('data-m="pe-vai" data-v="app" data-p="postdegenze"', ICON.postdegenze, 'Post-degenze', '', M.vista === 'app' && M.pag === 'postdegenze')}
       ${voce('data-m="rubrica"', ICON.rubrica, 'Rubrica', '', false)}
       ${voce('data-m="pe-vai" data-v="strumenti"', ICON.strumenti, 'Strumenti', '', M.vista === 'strumenti')}
       ${voce(guardia ? 'data-m="gu-off"' : 'data-m="gu-on"', PE_ICO.luna, guardia ? 'Esci dalla guardia' : 'Modalità guardia', '', false)}
@@ -31717,15 +31742,27 @@ function peDiari(){
   if(document.documentElement.classList.contains('pe-pieno')) mpDett(); else pePieno(true);
   const r = document.querySelector(`#mpd-lista [data-k="${CSS.escape(v.k)}"]`); if(r) r.scrollIntoView({ block:'nearest' });
 }
+// un letto dal radar: se è nell'elenco si sceglie la sua riga, altrimenti
+// la card "Il prossimo" lo mostra lo stesso, finché non si sceglie altro
+let peFocus = null;
+function peFocusLetto(nome){
+  if(!nome) return;
+  if(M.vista !== 'home') peVai('home');
+  const v = mpVoci.find(x => x.letto === nome && (mpEDiario(x) || x.k.startsWith('vis|')));
+  if(v){ peFocus = null; return mpPcScegli(v.k, true); }
+  peFocus = { nome, sel:mpSel }; mpDettK = null; mpDett();
+}
 // "Dopo": il prossimo da fare nell'elenco
 function peDopo(){
+  if(peFocus){ peFocus = null; mpDettK = null; return mpDett(); }
   const k = mpVoci.findIndex(v => v.k === mpSel);
   const dopo = mpVoci.slice(k + 1).concat(mpVoci.slice(0, Math.max(0, k))).find(v => !v.copiato && !v.fattoOk && !v.sett && !v.gu);
   if(dopo) mpPcScegli(dopo.k, true);
 }
 // la testata della colonna di destra: "Da fare oggi" e quanti sono fatti
 function peFareTesta(dati, guardia){
-  if(guardia){ const a = arriviGuardia().length; return `<div class="pe-fare-t"><h3>Letti e ricoveri</h3>${a ? `<span>${a} dal PS nel turno</span>` : ''}</div>`; }
+  // in guardia la colonna ha già i suoi titoli (Letti liberi, Ricoveri dal PS)
+  if(guardia) return '';
   const fatti = (dati.fatti || []).length + (dati.fattiAltri || []).length, tot = fatti + (dati.passi || []).length;
   return `<div class="pe-fare-t"><h3>Da fare oggi</h3>${tot ? `<span>${fatti} di ${tot} fatt${tot === 1 ? 'o' : 'i'}</span>` : ''}</div>`;
 }
@@ -31736,7 +31773,7 @@ function peProssimo(box, p){
   const nome = p.letto, i = infoLetto(nome);
   const a = pePaziente(nome) || {};
   const breve = String(nome).replace(/^(C[12]) · Letto /, '$1 ').replace(/^Letto\s+/i, '');
-  const primo = mpVoci.find(v => !v.copiato && !v.fattoOk && !v.sett && !v.gu);
+  const primo = p.k.startsWith('pe|') ? null : mpVoci.find(v => !v.copiato && !v.fattoOk && !v.sett && !v.gu);
   const stati = [i.critico && ['lilla', 'Critico'], i.copiato ? ['teal', 'Copiato'] : i.vistoOggi ? ['rame', 'Da copiare'] : ['grigio', 'Da vedere']].filter(Boolean);
   const sett = mpSettoreDi(nome);
   const meta = [sett ? (sett === RIC ? 'Ricoveri' : nomeSettore(sett)) : '', peSottotitolo(nome), i.iso ? 'in isolamento' : ''].filter(Boolean).join(' · ');
@@ -31758,7 +31795,7 @@ function peProssimo(box, p){
     ? `<button class="mp-btn pe-pr-pri" data-mp="pe-pieno">${PE_ICO.espandi}Apri il diario<kbd>↵</kbd></button>${i.copiato ? '' : `<button class="mp-btn mp-sec" data-m="pe-sett" data-s="${esc(sett || '')}">Il settore</button>`}`
     : `<button class="mp-btn pe-pr-pri" data-mp="pe-visita" data-n="${esc(nome)}">${ICON.steto}Inizia la visita<kbd>↵</kbd></button>${i.occupato ? `<button class="mp-btn mp-sec" data-mp="pe-pieno">${ICON.diario}${i.giorniVisita === 1 ? 'Diario di ieri' : 'Ultimo diario'}</button>` : ''}`;
   box.innerHTML = `<div class="pe-pr">
-    <p class="pe-pr-over">${PE_ICO.stella}${primo && primo.k === p.k ? 'Il prossimo da Pocket' : 'Scelto dall’elenco'}</p>
+    <p class="pe-pr-over">${PE_ICO.stella}${p.k.startsWith('pe|') ? 'Dal radar' : primo && primo.k === p.k ? 'Il prossimo da Pocket' : 'Scelto dall’elenco'}</p>
     <h2>${esc(a.nome ? `Letto ${breve} · ${peNomeBello(a.nome)}` : nome)}${stati.map(([c, t]) => `<span class="pe-pill-st pe-ps-${c}">${t}</span>`).join('')}</h2>
     <p class="pe-pr-meta">${esc(meta)}${a.nome || a.eta || a.patologia ? '' : ` <span class="pe-pr-hint">· nome, età e patologia si scrivono nel diario o nella visita</span>`}</p>
     <div class="pe-pr-boxes">${riq(ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), `Parametri ${quando}`, par)}${riq(ico('<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="m9.5 9.5 5 5"/>'), 'Antibiotico', ab)}${riq(ico('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>'), 'Esami', es)}</div>
@@ -31773,7 +31810,7 @@ function pePieno(si){
   if(!UI_PE || si === html.classList.contains('pe-pieno')) return;
   if(si){
     // il letto scelto, se ha una scheda; altrimenti il primo diario da copiare
-    let v = mpVoci.find(x => x.k === mpSel && x.letto && (mpEDiario(x) || infoLetto(x.letto).occupato));
+    let v = peFocus && peFocus.sel === mpSel && infoLetto(peFocus.nome).occupato ? { letto:peFocus.nome } : mpVoci.find(x => x.k === mpSel && x.letto && (mpEDiario(x) || infoLetto(x.letto).occupato));
     if(!v){ v = mpVoci.find(x => x.k.startsWith('dia|')) || mpVoci.find(x => mpEDiario(x)); if(!v){ showToast('Nessun diario da aprire'); return; } mpSel = v.k; mpScelto = true; }
   }
   html.classList.toggle('pe-pieno', si);
