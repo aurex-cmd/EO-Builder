@@ -26487,15 +26487,15 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .pe-mini, .pe-rail{ display:none; }
   html[data-pe].pe-mezza .pkd .pe-testa, html[data-pe].pe-mezza .pkd .pe-kpis{ display:none; }
   html[data-pe].pe-mezza .pkd .pe-mini{ display:block; }
-  html[data-pe].pe-mezza.pk-pc .m-main{ max-width:none; padding:0 12px 8px; }
-  html[data-pe].pe-mezza .pkd{ height:calc(100dvh - 60px - env(safe-area-inset-top,0px)); }
+  html[data-pe].pe-mezza .pe-riduci, html[data-pe].pe-mezza .pe-rail-sett{ display:none; }
   .pe-mini-su{ display:flex; align-items:center; gap:12px; }
   .pe-mini-sett{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:0; border:0; background:none; color:var(--m-ink); font:inherit; text-align:left; cursor:pointer; }
   .pe-mini-sett span{ min-width:0; display:flex; flex-direction:column; }
-  .pe-mini-sett b{ font-size:16px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pe-mini-sett b{ font-size:26px; line-height:1.15; margin:2px 0 1px; font-weight:700; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pe-mini-sett small{ font-size:12.5px; color:var(--m-muted); white-space:nowrap; }
-  .pe-tondo.pe-tondo-s{ width:40px; height:40px; flex:none; }
-  .pe-tondo.pe-tondo-s b{ font-size:11px; }
+  .pe-mini-sett .pe-over{ font-size:11px; }
+  .pe-tondo.pe-tondo-s{ width:58px; height:58px; flex:none; order:2; margin-left:auto; }
+  .pe-tondo.pe-tondo-s b{ font-size:14px; }
   .pe-tondo.pe-tondo-s b small{ display:none; }
   .pe-pillole{ flex:none; display:flex; gap:6px; }
   .pe-pillola{ --k:var(--m-teal); display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 11px 0 9px; border:1px solid var(--m-line); border-radius:999px; background:var(--m-carta); color:var(--k); font:700 15px var(--m-sans); cursor:pointer; box-shadow:var(--pe-ombra); }
@@ -26504,27 +26504,31 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .pe-pillola[aria-expanded="true"]{ background:color-mix(in srgb, var(--k) 12%, var(--m-carta)); border-color:color-mix(in srgb, var(--k) 35%, var(--m-line)); }
   .pe-pill-lista{ display:flex; flex-direction:column; gap:4px; margin-top:10px; padding:10px; border:1px solid var(--m-line); border-radius:16px; background:var(--m-carta); box-shadow:var(--pe-ombra); animation:mp-entra .2s var(--m-molla) both; }
   .pe-pill-lista p{ margin:0 2px 4px; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--m-muted); }
-  html[data-pe].pe-mezza .pkd .mpd-corpo{ grid-template-columns:64px minmax(0, 1fr); gap:10px; margin-top:12px; }
+  html[data-pe].pe-mezza .pkd .mpd-corpo{ grid-template-columns:150px minmax(0, 1fr); gap:14px; margin-top:16px; }
+  @media (max-width: 799px){ html[data-pe].pe-mezza .pkd .mpd-corpo{ grid-template-columns:118px minmax(0, 1fr); } }
   html[data-pe].pe-mezza .pkd .mpd-lista{ order:1; padding:0; border:0; background:none; box-shadow:none; overflow:visible; }
   html[data-pe].pe-mezza .pkd .mpd-dett{ order:2; }
   html[data-pe].pe-mezza .pkd .mpd-lista > :not(.pe-rail){ display:none !important; }
   html[data-pe].pe-mezza .pe-rail{ display:flex; flex-direction:column; gap:10px; min-height:0; height:100%; }
-  .pe-rail-sett{ flex:none; display:grid; grid-template-columns:1fr 1fr; gap:4px; }
-  .pe-rail-sett button{ height:26px; padding:0; border:0; border-radius:8px; background:var(--m-sec); color:var(--m-muted); font:700 12.5px var(--m-sans); cursor:pointer; }
-  .pe-rail-sett button[aria-pressed="true"]{ background:var(--m-notte); color:#fff; }
+  .pe-rail-sett{ flex:none; display:flex; gap:2px; padding:3px; border-radius:12px; background:var(--m-sec); }
+  .pe-rail-sett button{ flex:1; height:28px; padding:0; border:0; border-radius:9px; background:none; color:var(--m-muted); font:600 13px var(--m-sans); cursor:pointer; }
+  .pe-rail-sett button[aria-pressed="true"]{ background:var(--m-carta); color:var(--m-ink); box-shadow:0 1px 3px rgba(0,0,0,.1); }
   .pe-rail-letti{ flex:1; min-height:0; overflow-y:auto; scrollbar-width:none; display:flex; flex-direction:column; gap:7px; padding:6px 5px; margin:-4px -5px 0; }
-  .pe-r{ position:relative; flex:none; width:100%; height:44px; display:grid; place-items:center; border:0; border-radius:12px; background:var(--m-l-base); color:var(--m-ink); font:800 13.5px var(--m-sans); letter-spacing:-.01em; cursor:pointer; transition:transform .15s var(--m-molla), box-shadow .15s; }
+  .pe-r{ position:relative; flex:none; width:100%; min-height:52px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:1px; padding:6px 12px; border:0; border-radius:14px; background:var(--m-l-base); color:var(--m-ink); font:700 16px var(--m-sans); letter-spacing:-.02em; text-align:left; cursor:pointer; transition:transform .15s var(--m-molla), box-shadow .15s; }
+  .pe-r > b{ font-weight:700; }
+  .pe-r > span{ max-width:100%; font-size:12.5px; font-weight:500; letter-spacing:0; color:currentColor; opacity:.72; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pe-r > span:empty{ display:none; }
   .pe-r:hover{ transform:translateY(-1px); }
   .pe-r.pe-r-dacop{ background:var(--m-l-dacop); }
-  .pe-r.pe-r-cop{ background:var(--m-l-cop); box-shadow:inset 0 0 0 1.5px var(--m-teal); }
-  .pe-r.pe-r-crit{ background:var(--m-l-critico); color:var(--m-critico); box-shadow:inset 0 0 0 1.5px var(--m-critico); }
-  .pe-r.pe-r-c:not(.pe-r-crit)::before{ content:""; position:absolute; top:5px; left:5px; width:6px; height:6px; border-radius:50%; background:var(--m-critico); }
+  .pe-r.pe-r-cop{ background:var(--m-l-cop); }
+  .pe-r.pe-r-crit{ background:var(--m-l-critico); color:var(--m-critico); }
+  .pe-r.pe-r-c:not(.pe-r-crit)::before{ content:""; position:absolute; top:8px; right:8px; width:6px; height:6px; border-radius:50%; background:var(--m-critico); }
   .pe-r.pe-r-vuoto{ background:transparent; box-shadow:inset 0 0 0 1.5px var(--m-line); color:var(--m-faint); }
-  .pe-r i{ position:absolute; top:-4px; right:-4px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center; background:var(--m-teal); color:#fff; box-shadow:0 0 0 2px var(--pe-fondo); }
+  .pe-r i{ position:absolute; top:7px; right:7px; width:17px; height:17px; border-radius:50%; display:grid; place-items:center; background:var(--m-teal); color:#fff; }
   .pe-r i svg{ width:10px; height:10px; }
   .pe-r[aria-current="true"]{ box-shadow:0 0 0 2.5px var(--pe-fondo), 0 0 0 4.5px var(--m-notte); }
-  .pe-rail-altre{ flex:none; display:flex; flex-direction:column; gap:6px; padding-top:8px; border-top:1px solid var(--m-line); }
-  .pe-r.pe-r-altro{ height:40px; background:var(--m-carta); border:1px solid var(--m-line); color:var(--m-muted); }
+  .pe-rail-altre{ flex:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(40px, 1fr)); gap:6px; padding-top:8px; border-top:1px solid var(--m-line); }
+  .pe-r.pe-r-altro{ min-height:40px; align-items:center; padding:0; background:var(--m-carta); border:1px solid var(--m-line); color:var(--m-muted); }
   .pe-r.pe-r-altro svg{ width:18px; height:18px; }
   html[data-pe].pe-mezza .pkd .mpd-piede{ margin-top:6px; }
   html[data-pe].pe-mezza .pkd .mpd-links{ flex-wrap:nowrap; gap:4px; justify-content:space-around; width:100%; }
@@ -29190,6 +29194,8 @@ document.getElementById('m-app').addEventListener('click', e => {
   }
   else if(a === 'aggcons') vai('aggcons');
   else if(a === 'pe-vai') peVai(el.dataset.v, el.dataset.p);
+  // a mezza finestra, dalla scrivania, il settore cambia la colonna dei letti
+  else if(a === 'pe-sett' && document.documentElement.classList.contains('pe-mezza') && M.vista === 'home' && el.dataset.s !== RIC){ ricordaSettore(el.dataset.s); mpSel = null; mpScelto = false; mpOggi(); peSide(); }
   else if(a === 'pe-sett') peVai('settore', el.dataset.s);
   else if(a === 'pe-tema') impostaTemaMinimal(temaMinimal() === 'scuro' ? 'chiaro' : 'scuro');
   else if(a === 'pe-cerca-apri') peCercaApri();
@@ -31544,7 +31550,7 @@ function peTesta(saluto, reparto, dati, guardia){
   if(pePill != null && !gruppi[pePill]) pePill = null;
   const aperto = pePill != null ? gruppi[pePill] : null;
   const mini = `<div class="pe-mini">
-    <div class="pe-mini-su"><button class="pe-mini-sett" data-m="reparto"><i class="pe-tondo pe-tondo-s">${tondo(st.n ? st.visti / st.n * 100 : 0)}</i><span><b>${esc((guardia ? 'Guardia · ' : '') + nomeSett.replace(/^./, c => c.toUpperCase()))}</b><small>${st.visti} su ${st.n} vist${st.visti === 1 ? 'o' : 'i'} · ${st.cop} copiat${st.cop === 1 ? 'o' : 'i'}</small></span></button>
+    <div class="pe-mini-su"><button class="pe-mini-sett" data-m="reparto"><i class="pe-tondo pe-tondo-s">${tondo(st.n ? st.visti / st.n * 100 : 0)}</i><span><small class="pe-over">${esc(data)}</small><b>${esc((guardia ? 'Guardia · ' : '') + nomeSett.replace(/^./, c => c.toUpperCase()))}</b><small>${st.visti} su ${st.n} vist${st.visti === 1 ? 'o' : 'i'} · ${st.cop} copiat${st.cop === 1 ? 'o' : 'i'}</small></span></button>
       <div class="pe-pillole" role="group" aria-label="Radar">${gruppi.map(([cl, ic, nome, voci], k) => `<button class="pe-pillola ${cl}${voci.length ? '' : ' pe-kpi-quieta'}" data-mp="pe-pill" data-i="${k}" aria-expanded="${pePill === k}" title="${esc(nome)}">${ic}<b>${voci.length}</b></button>`).join('')}</div></div>
     ${aperto ? `<div class="pe-pill-lista ${aperto[0]}"><p>${esc(aperto[2])}</p>${aperto[3].length ? aperto[3].map(([n, t, forte]) => `<button class="pe-rv${forte ? ' pe-rv-forte' : ''}" data-mp="pe-letto" data-n="${esc(n)}"><b>${peLetto(n)}</b><span>${peCognomeDi(n)}${esc(t)}</span></button>`).join('') : `<span class="pe-rv-vuoto">${ICON.ok}${esc(aperto[4])}</span>`}</div>` : ''}
   </div>`;
@@ -31554,9 +31560,11 @@ function peTesta(saluto, reparto, dati, guardia){
 // la barra laterale
 function peSide(){
   const box = $m('#pe-side'); if(!box) return;
-  const on = UI_PE && PE_SIDE.matches;
+  // a mezza finestra la barra resta, ridotta alle icone
+  const mezza = UI_PE && MP_PC.matches && !PE_SIDE.matches, on = UI_PE && (PE_SIDE.matches || mezza);
   document.documentElement.classList.toggle('pe-side-on', on);
-  document.documentElement.classList.toggle('pe-mezza', UI_PE && MP_PC.matches && !PE_SIDE.matches);
+  document.documentElement.classList.toggle('pe-mezza', mezza);
+  document.documentElement.classList.toggle('pe-stretta', UI_PE && (mezza || peStretta()));
   if(!on) return;
   const festivo = eFestivo(new Date()), guardia = guardiaAttiva();
   const ss = ricoveratiEO().length ? [...settori(), RIC] : settori();
@@ -31565,7 +31573,7 @@ function peSide(){
   const foglie = ss.map(x => {
     const st = statoSettore(x);
     const col = !st.n ? 'pe-d-vuoto' : st.cop === st.n ? 'pe-d-teal' : st.visti ? 'pe-d-blu' : 'pe-d-vuoto';
-    const on = inSett && M.zoom && M.settore === x;
+    const on = (inSett && M.zoom && M.settore === x) || (mezza && M.vista === 'home' && x === (settoreScelto() || settoreDiOggi()));
     return `<button class="pe-leaf${on ? ' pe-on' : ''}" data-m="pe-sett" data-s="${esc(x)}"${on ? ' aria-current="page"' : ''} title="${esc(x === RIC ? 'Ricoveri' : st.nome)}"><i class="${col}"></i><b class="pe-leaf-l">${esc(x === RIC ? 'R' : letteraSettore(x))}</b><span>${esc(x === RIC ? 'Ricoveri' : st.nome)}</span></button>`;
   }).join('');
   const nome = nomeAccount(), dentro = statoAccount() === 'Connesso';
@@ -31849,7 +31857,7 @@ function peRail(){
   const tessera = ([n]) => {
     const i = infoLetto(n);
     const cl = i.critico && !i.vistoOggi ? 'pe-r-crit' : i.copiato ? 'pe-r-cop' : i.vistoOggi ? 'pe-r-dacop' : i.occupato ? '' : 'pe-r-vuoto';
-    return `<button class="pe-r ${cl}${i.critico ? ' pe-r-c' : ''}" data-mp="pe-letto" data-n="${esc(n)}" aria-current="${n === mpSelLetto}" title="${esc(n)}${pePaziente(n) && pePaziente(n).nome ? ' · ' + esc(pePaziente(n).nome) : ''}">${peLetto(n)}${i.copiato ? `<i>${ICON.ok}</i>` : ''}</button>`;
+    return `<button class="pe-r ${cl}${i.critico ? ' pe-r-c' : ''}" data-mp="pe-letto" data-n="${esc(n)}" aria-current="${n === mpSelLetto}" title="${esc(n)}${pePaziente(n) && pePaziente(n).nome ? ' · ' + esc(pePaziente(n).nome) : ''}"><b>${peLetto(n)}</b><span>${pePaziente(n) && pePaziente(n).nome ? esc(peCognome(pePaziente(n).nome)) : i.occupato ? '' : 'vuoto'}</span>${i.copiato ? `<i>${ICON.ok}</i>` : ''}</button>`;
   };
   const altre = mpVoci.filter(v => !v.letto && !v.sett && !v.gu && v.k !== 'giro' && v.k !== 'scegli' && !v.fattoOk && !v.copiato && !v.k.startsWith('cop|'))
     .concat(mpVoci.filter(v => v.stato === 'lettera' && v.letto && !v.fattoOk));
@@ -31943,7 +31951,7 @@ if(UI_PE){
     });
   }
   // la barra segue lo stato dell'account e i dati sincronizzati
-  setInterval(() => { if(PE_SIDE.matches && document.visibilityState === 'visible' && M.vista !== 'eo') peSide(); }, 30000);
+  setInterval(() => { if(document.documentElement.classList.contains('pe-side-on') && document.visibilityState === 'visible' && M.vista !== 'eo') peSide(); }, 30000);
 }
 nascondiViste();
 disegna();
