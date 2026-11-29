@@ -57,28 +57,13 @@ Sul telefono la guardia ha una home sua, che scorre tutta insieme: in cima la ca
   - **Dimissioni** di oggi e domani, con "lettera da scrivere" (e la riga rossa) se manca;
   - **Isolamenti**, col germe.
   
-  In guardia le tessere diventano Da fare in guardia, Ricoveri dal PS, Critici e Isolamenti. Ogni tessera mostra fino a tre letti, col cognome se c'è; un tocco su un letto lo apre nella card "Il prossimo" (con "Dal radar"), anche se non è nell'elenco.
-  Accanto al saluto c'è la pillola del giro ("Continua il giro · Settore B", "Inizia il giro…", in guardia "Guardia · …"); a destra il settore coi visti e i copiati e il tondo. Sotto le tessere ci sono due card:
-  - a sinistra **Il prossimo**: il paziente da fare adesso (all'inizio il primo dell'elenco: un diario da copiare o un critico da vedere), col letto, il nome e la pillola dello stato (Critico, Da copiare, Da vedere, Copiato); sotto settore, età, patologia, giornata e isolamento. Poi tre riquadri (parametri dell'ultima visita, antibiotico in corso con la sua giornata, esami) e i provvedimenti dell'ultimo diario. In fondo le azioni: "Apri il diario" (a tutto schermo) se il paziente è già visto, altrimenti "Inizia la visita" e "Diario di ieri"; "Dopo" passa al prossimo;
-  - a destra **Da fare oggi**, l'elenco di sempre (diari da copiare, da vedere, lettere e consegne, fatto oggi), con quanti sono fatti. "Da vedere" conta i pazienti (i critici, in una riga ciascuno, e gli altri nella riga del giro: "altri 4 pazienti da vedere"). Un clic sceglie la riga e la mostra nella card; un secondo clic su un diario lo apre a tutto schermo. In guardia, al suo posto, ci sono letti liberi e ricoveri dal PS.
+  In guardia le tessere diventano Da fare in guardia, Ricoveri dal PS, Critici e Isolamenti. Ogni tessera mostra fino a tre letti, col cognome se c'è; un tocco su un letto apre il suo diario, anche se non è nell'elenco.
+  Accanto al saluto c'è la pillola del giro ("Continua il giro · Settore B", "Inizia il giro…", in guardia "Guardia · …"); a destra il settore coi visti e i copiati e il tondo. Sotto il radar ci sono due riquadri, pensati per scrivere **un diario alla volta, in ordine di letto**:
+  - a sinistra **il diario** del letto scelto, subito, senza passaggi intermedi. All'apertura è il primo da copiare in ordine di letto; copiato un diario (C), dopo 3 secondi si passa da soli al letto successivo del settore. Il contesto (antibiotico con la giornata, pallini di esami, dimissione e isolamento, i provvedimenti di ieri) è già nel diario. Un letto non ancora visto mostra l'ultimo esame obiettivo e "Fai la visita";
+  - a destra **Da fare oggi**, l'elenco di sempre (diari da copiare, da vedere, lettere e consegne, fatto oggi), con quanti sono fatti. "Da vedere" conta i pazienti (i critici, in una riga ciascuno e in viola, e gli altri nella riga del giro: "altri 4 pazienti da vedere"). In guardia, al suo posto, ci sono letti liberi e ricoveri dal PS.
 
-  Invio apre il diario (o inizia la visita), ↑ ↓ scelgono. Un clic su una tessera porta dove serve. In guardia le tessere diventano Da fare in guardia, Ricoveri dal PS, Critici e Dimissioni. Sugli schermi bassi (sotto i 940 pixel di altezza) le tessere restano senza disegnino. I link in fondo alla pagina spariscono, perché stanno nella barra.
-- **Il diario** (sul telefono e al PC) ha in alto lo stato in una pillola ("Da copiare" o "Copiato") e l'ora della visita ("Visto alle 10:25"). Sotto c'è il letto col nome del paziente ("9.2 · Greco Lucia") e, più piccoli, età, patologia e giornata di degenza ("84 anni · scompenso cardiaco · 7ª giornata", contata dal giorno in cui è nata la scheda del letto). Esame obiettivo, Esami e Provvedimenti stanno ciascuno nel suo riquadro. Al PC, sul tasto Copia, c'è anche la "C".
-- **Il paziente del letto**: nome, età e patologia si scrivono a mano, in due posti:
-  - nella visita, in cima al riquadro "Paziente" (sopra il sesso), già alla prima visita;
-  - nel diario, toccando la riga sotto il titolo ("+ Nome, età e patologia", oppure i dati già scritti per correggerli). Invio passa da un campo all'altro e alla fine salva; "Togli" li cancella.
-
-  Per la patologia ci sono i suggerimenti: le più comuni e quelle già usate. Il cognome si scrive in maiuscolo da solo, anche se composto ("DE LUCA Franco", "DELLA VALLE Anna"). Il cognome compare sulla tessera del letto (sul telefono e al PC); il nome, l'età e la patologia compaiono nell'elenco della scrivania e nella ricerca, che li trova per cognome, per nome e, dalla terza lettera, per patologia.
-
-  Nome e patologia stanno nella scheda del letto, quindi si sincronizzano con lei e se ne vanno con lei: con la dimissione, svuotando il letto o il settore, e con la pulizia delle schede ferme. Non finiscono nel testo del diario copiato. Per ora si vedono solo in Pocket Evolution.
-- **La ricerca**: al PC è nella barra laterale, sotto il nome; si raggiunge anche con ⌘K (Ctrl K su Windows). Sul telefono c'è la lente nella home, accanto all'account, che apre la ricerca a tutto schermo. Cerca quattro cose:
-  - i **letti** (per numero: «12» trova 12.1 e 12.2, oppure per cognome, nome o patologia del paziente), col loro stato di oggi (critico, diario copiato, da copiare, da vedere);
-  - i **ricoveri** (per cognome o nome, dalla terza lettera anche per diagnosi);
-  - le **pagine** (Dimissioni, Consegne, Rubrica, Impostazioni, Account, Backup, guardia, tema…);
-  - gli **strumenti** (gli stessi di Strumenti: VFG, EGA, score…).
-  
-  ↑ ↓ scelgono, Invio apre, Esc svuota e chiude. Un letto già visto apre il suo diario sulla scrivania; uno ancora da vedere apre la visita; sul telefono il letto si apre nel suo settore.
-- **Il diario a tutto schermo**: si apre da "Apri il diario", da Invio, dal tasto F o con un secondo clic sulla riga, a destra della barra laterale, col testo più grande in una colonna centrale. Il tasto con le due frecce, o Esc fuori dalle caselle, riporta alla scrivania. Copiato un diario (C), dopo 3 secondi si passa da soli al prossimo da copiare, sempre a tutto schermo.
+  ↑ ↓ scelgono la riga, Invio scrive nei provvedimenti (o inizia la visita), C copia. Un letto toccato nel radar o trovato con la ricerca apre il suo diario.
+- **Il diario a tutto schermo**, per chi vuole concentrarsi solo su quello: il tasto con le due frecce in alto nel diario, il tasto F o un secondo clic sulla riga lo aprono a destra della barra laterale, col testo più grande in una colonna centrale. Lo stesso tasto, o Esc fuori dalle caselle, riporta alla scrivania. Copiato un diario, si passa al letto successivo restando a tutto schermo.
 - **Tema**: chiaro o scuro, suo (Impostazioni → Tema, oppure il tasto nella barra). Senza una scelta segue il telefono o il computer. Non cambia il tema di Pocket. I colori d'accento di Pocket restano sceglibili.
 
 ## Minimal Pocket
