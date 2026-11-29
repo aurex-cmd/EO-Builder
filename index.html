@@ -26480,6 +26480,61 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   html.pe-stretta .pe-piede{ flex-direction:column; gap:8px; }
   html.pe-stretta .pe-piede .pe-me{ flex:none; padding:0; }
   html.pe-stretta .pe-riduci svg{ transform:scaleX(-1); }
+
+  /* A MEZZA FINESTRA (640-1099 pixel, accanto al programma dell'ospedale):
+     una riga sola in alto, il radar in pillole, la colonna dei letti a
+     sinistra e tutto il resto al diario; i link in fondo come icone */
+  .pe-mini, .pe-rail{ display:none; }
+  html[data-pe].pe-mezza .pkd .pe-testa, html[data-pe].pe-mezza .pkd .pe-kpis{ display:none; }
+  html[data-pe].pe-mezza .pkd .pe-mini{ display:block; }
+  html[data-pe].pe-mezza.pk-pc .m-main{ max-width:none; padding:0 12px 8px; }
+  html[data-pe].pe-mezza .pkd{ height:calc(100dvh - 60px - env(safe-area-inset-top,0px)); }
+  .pe-mini-su{ display:flex; align-items:center; gap:12px; }
+  .pe-mini-sett{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:0; border:0; background:none; color:var(--m-ink); font:inherit; text-align:left; cursor:pointer; }
+  .pe-mini-sett span{ min-width:0; display:flex; flex-direction:column; }
+  .pe-mini-sett b{ font-size:16px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pe-mini-sett small{ font-size:12.5px; color:var(--m-muted); white-space:nowrap; }
+  .pe-tondo.pe-tondo-s{ width:40px; height:40px; flex:none; }
+  .pe-tondo.pe-tondo-s b{ font-size:11px; }
+  .pe-tondo.pe-tondo-s b small{ display:none; }
+  .pe-pillole{ flex:none; display:flex; gap:6px; }
+  .pe-pillola{ --k:var(--m-teal); display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 11px 0 9px; border:1px solid var(--m-line); border-radius:999px; background:var(--m-carta); color:var(--k); font:700 15px var(--m-sans); cursor:pointer; box-shadow:var(--pe-ombra); }
+  .pe-pillola svg{ width:17px; height:17px; }
+  .pe-pillola.pe-kpi-quieta{ color:var(--m-faint); box-shadow:none; background:transparent; }
+  .pe-pillola[aria-expanded="true"]{ background:color-mix(in srgb, var(--k) 12%, var(--m-carta)); border-color:color-mix(in srgb, var(--k) 35%, var(--m-line)); }
+  .pe-pill-lista{ display:flex; flex-direction:column; gap:4px; margin-top:10px; padding:10px; border:1px solid var(--m-line); border-radius:16px; background:var(--m-carta); box-shadow:var(--pe-ombra); animation:mp-entra .2s var(--m-molla) both; }
+  .pe-pill-lista p{ margin:0 2px 4px; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--m-muted); }
+  html[data-pe].pe-mezza .pkd .mpd-corpo{ grid-template-columns:64px minmax(0, 1fr); gap:10px; margin-top:12px; }
+  html[data-pe].pe-mezza .pkd .mpd-lista{ order:1; padding:0; border:0; background:none; box-shadow:none; overflow:visible; }
+  html[data-pe].pe-mezza .pkd .mpd-dett{ order:2; }
+  html[data-pe].pe-mezza .pkd .mpd-lista > :not(.pe-rail){ display:none !important; }
+  html[data-pe].pe-mezza .pe-rail{ display:flex; flex-direction:column; gap:10px; min-height:0; height:100%; }
+  .pe-rail-sett{ flex:none; display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .pe-rail-sett button{ height:26px; padding:0; border:0; border-radius:8px; background:var(--m-sec); color:var(--m-muted); font:700 12.5px var(--m-sans); cursor:pointer; }
+  .pe-rail-sett button[aria-pressed="true"]{ background:var(--m-notte); color:#fff; }
+  .pe-rail-letti{ flex:1; min-height:0; overflow-y:auto; scrollbar-width:none; display:flex; flex-direction:column; gap:7px; padding:6px 5px; margin:-4px -5px 0; }
+  .pe-r{ position:relative; flex:none; width:100%; height:44px; display:grid; place-items:center; border:0; border-radius:12px; background:var(--m-l-base); color:var(--m-ink); font:800 13.5px var(--m-sans); letter-spacing:-.01em; cursor:pointer; transition:transform .15s var(--m-molla), box-shadow .15s; }
+  .pe-r:hover{ transform:translateY(-1px); }
+  .pe-r.pe-r-dacop{ background:var(--m-l-dacop); }
+  .pe-r.pe-r-cop{ background:var(--m-l-cop); box-shadow:inset 0 0 0 1.5px var(--m-teal); }
+  .pe-r.pe-r-crit{ background:var(--m-l-critico); color:var(--m-critico); box-shadow:inset 0 0 0 1.5px var(--m-critico); }
+  .pe-r.pe-r-c:not(.pe-r-crit)::before{ content:""; position:absolute; top:5px; left:5px; width:6px; height:6px; border-radius:50%; background:var(--m-critico); }
+  .pe-r.pe-r-vuoto{ background:transparent; box-shadow:inset 0 0 0 1.5px var(--m-line); color:var(--m-faint); }
+  .pe-r i{ position:absolute; top:-4px; right:-4px; width:16px; height:16px; border-radius:50%; display:grid; place-items:center; background:var(--m-teal); color:#fff; box-shadow:0 0 0 2px var(--pe-fondo); }
+  .pe-r i svg{ width:10px; height:10px; }
+  .pe-r[aria-current="true"]{ box-shadow:0 0 0 2.5px var(--pe-fondo), 0 0 0 4.5px var(--m-notte); }
+  .pe-rail-altre{ flex:none; display:flex; flex-direction:column; gap:6px; padding-top:8px; border-top:1px solid var(--m-line); }
+  .pe-r.pe-r-altro{ height:40px; background:var(--m-carta); border:1px solid var(--m-line); color:var(--m-muted); }
+  .pe-r.pe-r-altro svg{ width:18px; height:18px; }
+  html[data-pe].pe-mezza .pkd .mpd-piede{ margin-top:6px; }
+  html[data-pe].pe-mezza .pkd .mpd-links{ flex-wrap:nowrap; gap:4px; justify-content:space-around; width:100%; }
+  html[data-pe].pe-mezza .pkd .mpd-link{ width:40px; height:36px; justify-content:center; padding:0; border-radius:10px; }
+  html[data-pe].pe-mezza .pkd .mpd-link span{ display:none; }
+  html[data-pe].pe-mezza .pkd .mpd-link svg{ width:19px; height:19px; }
+  html[data-pe].pe-mezza .pkd .mpd-link:hover{ background:var(--m-hover); }
+  html[data-pe].pe-mezza .m-scheda.mp-dock .m-s-testa{ padding-top:16px; }
+  html[data-pe].pe-mezza .pe-st h2{ font-size:24px; }
+  .mpd-eo{ margin:0; font-size:15px; line-height:1.55; color:var(--m-ink-2); }
   /* LA RICERCA */
   .pe-cerca-wrap{ position:relative; margin:16px 0 4px; }
   .pe-cerca{ display:flex; align-items:center; gap:9px; height:44px; padding:0 7px 0 13px; border:1px solid var(--m-line); border-radius:14px; background:color-mix(in srgb, var(--m-box) 70%, var(--m-carta)); color:var(--m-faint); cursor:text; transition:border-color .15s, box-shadow .15s; }
@@ -30706,7 +30761,7 @@ function mpOggiPC(dati, saluto, frase, pk){
     lista.innerHTML = `<div class="pkd-gu-sx">${htmlGuardia('sx')}</div>`;
     lista.querySelector('.pkd-gu-sx').scrollTop = y;
   }
-  if(UI_PE) lista.insertAdjacentHTML('afterbegin', peFareTesta(dati, pk && pk.guardia));
+  if(UI_PE) lista.insertAdjacentHTML('afterbegin', peFareTesta(dati, pk && pk.guardia) + peRail());
   if(pk) lista.insertAdjacentHTML('afterbegin', `<div class="pkd-sett" role="group" aria-label="Settori">${pk.settori.map(v => `<button data-mp="pc-sel" data-k="${esc(v.k)}" aria-current="${v.k === mpSel}" class="${v.oggi ? 'pkd-oggi' : ''}" style="--p:${v.n ? Math.round(v.visti / v.n * 100) : 0}%;--c:${v.n ? Math.round(v.cop / v.n * 100) : 0}%" aria-label="${esc(v.titolo)}, ${esc(v.sotto)}"><b>${esc(v.l)}</b><small>${v.visti}/${v.n}</small><i></i></button>`).join('')}</div>`);
   lista.querySelectorAll('.mpd-scorre').forEach((x, k) => { x.scrollTop = pos[k] || 0; });
   if(tieni) return;
@@ -30724,7 +30779,7 @@ function pkScrivania(reparto, festivo, guardia){
   const saluto = (ora < 5 ? 'Buonanotte' : ora < 13 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera') + (primo ? ', ' + primo : '') + '.';
   const testa = UI_PE ? peTesta(saluto.replace(/\.$/, ''), reparto, dati, guardia) : `<div class="pkd-ciao"><h1>${esc(saluto)}</h1><p>${esc(NOMI_REPARTO[getReparto()] || 'Reparto')} · ${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</p></div>`
     + reparto.replace('m-ingr m-pri m-rep-home', 'm-ingr m-rep-home pkd-rep').replace(FESTA_HTML, '');
-  const link = (attr, ic, t) => `<button class="mpd-link" ${attr}>${ic}${t}</button>`;
+  const link = (attr, ic, t) => `<button class="mpd-link" ${attr} title="${t}">${ic}<span>${t}</span></button>`;
   let links = link('data-m="pagina" data-p="ricoveri"', ICON.ricoveri, 'Ricoveri') + link('data-m="pagina" data-p="dimissioni"', ICON.calendario, 'Dimissioni')
     + (festivo ? link('data-m="pagina" data-p="consegne"', ICON.consegne, 'Consegne weekend') : link('data-m="aggcons"', ICON.consegne, 'Aggiorna consegne'))
     + link('data-m="pagina" data-p="postdegenze"', ICON.postdegenze, 'Post-degenze') + link('data-m="rubrica"', ICON.rubrica, 'Rubrica') + link('data-m="strumenti-home"', ICON.strumenti, 'Strumenti');
@@ -30749,7 +30804,7 @@ function pkScrivania(reparto, festivo, guardia){
     settV.unshift({ k:'gu|pc', gu:true, n:voci.length, visti:fatte, cop:0, oggi:true, l:'G', titolo:'Guardia',
       firma:voci.map(v => v.id + (v.fatto ? 'f' : '')).join(',') + JSON.stringify(leggiGu(GU_LETTI_KEY)) + JSON.stringify(leggiGu(GU_ARRIVI_KEY)) + guIo(),
       sotto:voci.length ? `${voci.length - fatte} da fare su ${voci.length}` : 'Niente da fare' });
-  } else links = link('data-m="gu-on"', '', 'Modalità guardia') + links;
+  } else links = link('data-m="gu-on"', UI_PE ? PE_ICO.luna : '', 'Modalità guardia') + links;
   mpOggiPC(dati, '', '', { testa, links, settori:settV, guardia });
 }
 // il settore scelto, nel riquadro grande: il nome, il tondo, i letti coi
@@ -30797,6 +30852,7 @@ function mpDett(){
   mpSelLetto = p && p.letto || null;
   if(!UI_MP) pkTondo(p);
   document.querySelectorAll('#mpd-lista [data-k]').forEach(r => r.setAttribute('aria-current', String(r.dataset.k === mpSel)));
+  if(UI_PE) document.querySelectorAll('.pe-rail [data-n]').forEach(b => b.setAttribute('aria-current', String(b.dataset.n === mpSelLetto)));
   const diario = mpEDiario(p);
   const chiave = !p ? '' : diario ? 'd|' + p.letto : p.k + '|' + p.sotto + (p.sett || p.gu ? '|' + p.firma : '');
   if(chiave === mpDettK && (!diario || mpDocked())) return;
@@ -30805,8 +30861,10 @@ function mpDett(){
     // Pocket Evolution: si scrive un diario alla volta, in ordine di letto; il
     // diario sta qui (a tutto schermo con F). Un letto aperto dal radar o
     // dalla ricerca mostra il suo diario, se ha una scheda
-    const agganciabile = p && p.letto && (diario || (p.k.startsWith('pe|') && infoLetto(p.letto).occupato));
+    const focus = p && p.k.startsWith('pe|'), fi = focus ? infoLetto(p.letto) : null;
+    const agganciabile = p && p.letto && (diario || (focus && fi.occupato && fi.vistoOggi));
     if(agganciabile){ mpDock(p); mpDettK = chiave; return; }
+    if(focus){ mpUndock(); mpDettK = chiave; return peDaVedere(box, p.letto, fi); }
     if(document.documentElement.classList.contains('pe-pieno')) pePieno(false);
   }
   if(diario){ mpDock(p); mpDettK = chiave; return; }
@@ -31374,6 +31432,8 @@ if(!UI_MP) document.addEventListener('click', e => {
   else if(a === 'pe-diari') peDiari();
   else if(a === 'pe-visita') apriVisita(el.dataset.n);
   else if(a === 'pe-letto') peFocusLetto(el.dataset.n);
+  else if(a === 'pe-pill'){ pePill = pePill === +el.dataset.i ? null : +el.dataset.i; mpOggi(); }
+  else if(a === 'pe-rail-sett'){ ricordaSettore(el.dataset.s); mpSel = null; mpScelto = false; mpOggi(); }
   else if(a === 'pk-apri-sett'){ const x = el.dataset.s; vai('visita', x === RIC ? { zoom:true, settore:RIC } : { zoom:true, settore:x }); }
 });
 
@@ -31421,6 +31481,7 @@ function peDimissioni(){
   const oggi = chiaveGiorno(Date.now()), domani = chiaveGiorno(Date.now() + 864e5);
   return { oggi:dim.filter(r => chiaveGiorno(r.data.getTime()) === oggi).length, domani:dim.filter(r => chiaveGiorno(r.data.getTime()) === domani).length };
 }
+let pePill = null;   // la pillola del radar aperta, a mezza finestra
 // IL RADAR: quattro tessere con quello che l'elenco non dice e che di
 // solito si scopre aprendo i diari uno per uno. Di giorno: antibiotici da
 // rivalutare (dalla VII giornata), esami di controllo domani, dimissioni di
@@ -31476,7 +31537,18 @@ function peTesta(saluto, reparto, dati, guardia){
   const nomeSett = sett ? (sett === RIC ? 'Ricoveri' : nomeSettore(sett)) : 'tutti i settori';
   const over = `${data} · ${nomeSett} · ${st.n} ${st.n === 1 ? 'paziente' : 'pazienti'}`;
   const giro = guardia ? `Guardia · ${nomeSett}` : !st.visti ? `Inizia il giro · ${nomeSett}` : st.visti < st.n ? `Continua il giro · ${nomeSett}` : `Giro finito · ${nomeSett}`;
-  return `<div class="pe-testa"><div class="pe-ciao"><p class="pe-over">${esc(over)}</p><h1>${esc(saluto)}<button class="pe-giro" data-m="reparto">${esc(giro)}${ICON.chev}</button></h1></div>
+  // A MEZZA FINESTRA (accanto al programma dell'ospedale): una riga sola col
+  // settore e il tondo piccolo, e il radar in quattro pillole che si aprono
+  const gruppi = guardia ? [['pe-k-lilla', PE_ICO.stella, 'Critici', r.crit, 'Nessun critico'], ['pe-k-blu', SCUDO, 'Isolamenti', r.iso, 'Nessuno']]
+    : [['pe-k-rame', PILLOLA, 'Antibiotici da rivalutare', r.atb, 'Nessuno oltre la VI giornata'], ['pe-k-teal', PROVETTA, 'Esami domani', r.esami, 'Nessuno in programma'], ['pe-k-blu', ICON.calendario, 'Dimissioni', r.dim, 'Nessuna oggi e domani'], ['pe-k-lilla', SCUDO, 'Isolamenti', r.iso, 'Nessuno']];
+  if(pePill != null && !gruppi[pePill]) pePill = null;
+  const aperto = pePill != null ? gruppi[pePill] : null;
+  const mini = `<div class="pe-mini">
+    <div class="pe-mini-su"><button class="pe-mini-sett" data-m="reparto"><i class="pe-tondo pe-tondo-s">${tondo(st.n ? st.visti / st.n * 100 : 0)}</i><span><b>${esc((guardia ? 'Guardia · ' : '') + nomeSett.replace(/^./, c => c.toUpperCase()))}</b><small>${st.visti} su ${st.n} vist${st.visti === 1 ? 'o' : 'i'} · ${st.cop} copiat${st.cop === 1 ? 'o' : 'i'}</small></span></button>
+      <div class="pe-pillole" role="group" aria-label="Radar">${gruppi.map(([cl, ic, nome, voci], k) => `<button class="pe-pillola ${cl}${voci.length ? '' : ' pe-kpi-quieta'}" data-mp="pe-pill" data-i="${k}" aria-expanded="${pePill === k}" title="${esc(nome)}">${ic}<b>${voci.length}</b></button>`).join('')}</div></div>
+    ${aperto ? `<div class="pe-pill-lista ${aperto[0]}"><p>${esc(aperto[2])}</p>${aperto[3].length ? aperto[3].map(([n, t, forte]) => `<button class="pe-rv${forte ? ' pe-rv-forte' : ''}" data-mp="pe-letto" data-n="${esc(n)}"><b>${peLetto(n)}</b><span>${peCognomeDi(n)}${esc(t)}</span></button>`).join('') : `<span class="pe-rv-vuoto">${ICON.ok}${esc(aperto[4])}</span>`}</div>` : ''}
+  </div>`;
+  return mini + `<div class="pe-testa"><div class="pe-ciao"><p class="pe-over">${esc(over)}</p><h1>${esc(saluto)}<button class="pe-giro" data-m="reparto">${esc(giro)}${ICON.chev}</button></h1></div>
     <button class="pe-anello" data-m="reparto" aria-label="Reparto: ${esc(nomeSett)}, ${st.visti} su ${st.n} visti"><span><b>${esc(nomeSett.replace(/^./, c => c.toUpperCase()))}</b><small>${st.visti} su ${st.n} vist${st.visti === 1 ? 'o' : 'i'}${st.visti ? ` · ${st.cop} copiat${st.cop === 1 ? 'o' : 'i'}` : ''}</small></span><i class="pe-tondo">${tondo(st.n ? st.visti / st.n * 100 : 0)}</i></button></div><div class="pe-kpis">${tessere}</div>`;
 }
 // la barra laterale
@@ -31484,6 +31556,7 @@ function peSide(){
   const box = $m('#pe-side'); if(!box) return;
   const on = UI_PE && PE_SIDE.matches;
   document.documentElement.classList.toggle('pe-side-on', on);
+  document.documentElement.classList.toggle('pe-mezza', UI_PE && MP_PC.matches && !PE_SIDE.matches);
   if(!on) return;
   const festivo = eFestivo(new Date()), guardia = guardiaAttiva();
   const ss = ricoveratiEO().length ? [...settori(), RIC] : settori();
@@ -31764,6 +31837,37 @@ function peFocusLetto(nome){
   if(v){ peFocus = null; return mpPcScegli(v.k, true); }
   peFocus = { nome, sel:mpSel }; mpDettK = null; mpDett();
 }
+// LA COLONNA DEI LETTI (a mezza finestra): i letti del settore in ordine,
+// coi colori di sempre (rame da copiare, verde copiato, grigio da vedere,
+// viola critico); un tocco apre il diario. Sopra le lettere dei settori,
+// sotto le altre cose da fare (lettere, consegne, post-degenze) in icone
+function peRail(){
+  const ss = settori(), sett = settoreScelto() || settoreDiOggi() || ss[0];
+  if(!sett) return '';
+  const vu = lettiVuoti();
+  const letti = mpNomi(sett).filter(([n, et, ap]) => ap || infoLetto(n).occupato || !vu[n]);
+  const tessera = ([n]) => {
+    const i = infoLetto(n);
+    const cl = i.critico && !i.vistoOggi ? 'pe-r-crit' : i.copiato ? 'pe-r-cop' : i.vistoOggi ? 'pe-r-dacop' : i.occupato ? '' : 'pe-r-vuoto';
+    return `<button class="pe-r ${cl}${i.critico ? ' pe-r-c' : ''}" data-mp="pe-letto" data-n="${esc(n)}" aria-current="${n === mpSelLetto}" title="${esc(n)}${pePaziente(n) && pePaziente(n).nome ? ' · ' + esc(pePaziente(n).nome) : ''}">${peLetto(n)}${i.copiato ? `<i>${ICON.ok}</i>` : ''}</button>`;
+  };
+  const altre = mpVoci.filter(v => !v.letto && !v.sett && !v.gu && v.k !== 'giro' && v.k !== 'scegli' && !v.fattoOk && !v.copiato && !v.k.startsWith('cop|'))
+    .concat(mpVoci.filter(v => v.stato === 'lettera' && v.letto && !v.fattoOk));
+  return `<div class="pe-rail">
+    <div class="pe-rail-sett">${ss.map(x => `<button data-mp="pe-rail-sett" data-s="${esc(x)}" aria-pressed="${x === sett}" title="${esc(nomeSettore(x))}">${esc(letteraSettore(x))}</button>`).join('')}</div>
+    <div class="pe-rail-letti">${letti.map(tessera).join('')}</div>
+    ${altre.length ? `<div class="pe-rail-altre">${altre.map(v => `<button class="pe-r pe-r-altro" data-mp="pc-sel" data-k="${esc(v.k)}" title="${esc(v.titolo)}${v.sotto ? ' · ' + esc(v.sotto) : ''}">${v.ico || ICON.diario}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+// un letto non ancora visto oggi: l'ultimo esame obiettivo e la visita
+function peDaVedere(box, nome, i){
+  const a = pePaziente(nome) || {};
+  let eo = ''; try{ const d = i.id ? leggiDiario(i.id) : null; eo = d && d.eo || ''; } catch(e){}
+  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${esc(nome)}${peRigaNome(nome)}</h2><p>${i.occupato ? (i.giorniVisita === 1 ? 'Visto ieri · ancora da vedere oggi' : 'Ancora da vedere oggi') : 'Letto senza scheda'}${a.patologia ? ' · ' + esc(a.patologia) : ''}</p></div></div>
+    ${eo ? `<p class="mpd-lbl">L'ultimo esame obiettivo</p><p class="mpd-eo">${esc(eo)}</p>` : ''}
+    <div class="mpd-azioni mpd-una"><button class="mp-btn" data-mp="pe-visita" data-n="${esc(nome)}">Fai la visita<kbd>↵</kbd></button></div>`;
+  box.classList.remove('mpd-cambia'); void box.offsetWidth; box.classList.add('mpd-cambia');
+}
 // la testata della colonna di destra: "Da fare oggi" e quanti sono fatti
 function peFareTesta(dati, guardia){
   // in guardia la colonna ha già i suoi titoli (Letti liberi, Ricoveri dal PS)
@@ -31817,6 +31921,7 @@ if(UI_PE){
     else if((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'b' || e.key === 'B') && PE_SIDE.matches && M.vista !== 'eo' && !(e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable="true"]'))){ e.preventDefault(); peBarra(!peStretta()); }
   });
   PE_SIDE.addEventListener('change', () => { if(!PE_SIDE.matches) pePieno(false); peSide(); });
+  MP_PC.addEventListener('change', () => peSide());
   // F (fuori dalle caselle) apre e chiude il tutto schermo, Esc lo chiude
   document.addEventListener('keydown', e => {
     if(M.vista !== 'home' || !MP_PC.matches || e.ctrlKey || e.metaKey || e.altKey) return;
