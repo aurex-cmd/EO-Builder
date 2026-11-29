@@ -26554,7 +26554,7 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .pe-kpis{ margin-top:20px; }
   @media (max-height:860px){ .pe-rv-lista{ min-height:0; } }
   /* LA SCRIVANIA NUOVA: il saluto con la pillola del giro, il tondo a destra;
-     sotto le tessere, a sinistra "Il prossimo" e a destra "Da fare oggi" */
+     sotto le tessere, a sinistra il diario e a destra "Da fare oggi" */
   .pe-ciao h1{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 22px; }
   .pe-giro{ display:inline-flex; align-items:center; gap:4px; padding:9px 12px 9px 16px; border:0; border-radius:999px; background:var(--m-notte-box); color:var(--m-link); font:600 16px var(--m-sans); letter-spacing:0; cursor:pointer; transition:background .15s; }
   .pe-giro:hover{ background:color-mix(in srgb, var(--m-notte) 16%, var(--m-carta)); }
@@ -31426,7 +31426,7 @@ function peDimissioni(){
 // rivalutare (dalla VII giornata), esami di controllo domani, dimissioni di
 // oggi e domani (con la lettera), isolamenti col germe. In guardia: da
 // fare, ricoveri dal PS, critici e isolamenti. Un letto toccato si apre
-// nella card "Il prossimo"
+// col suo diario
 function peRadarDati(sett, dati){
   const ss = sett ? [sett] : settori();
   const nomi = [...new Set(ss.flatMap(x => mpNomi(x).map(y => y[0])))];
