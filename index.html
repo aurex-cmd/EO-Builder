@@ -26537,6 +26537,28 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   html[data-pe].pe-mezza .pkd .mpd-link:hover{ background:var(--m-hover); }
   html[data-pe].pe-mezza .m-scheda.mp-dock .m-s-testa{ padding-top:16px; }
   html[data-pe].pe-mezza .pe-st h2{ font-size:24px; }
+  /* la testata della visita al letto */
+  html[data-pe][data-m-eo] .m-bar .m-bar-t.pe-bt{ opacity:1; transform:none; visibility:visible; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; font-family:var(--m-sans); }
+  .pe-bt b{ max-width:100%; font-size:16px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pe-bt small{ max-width:100%; display:flex; justify-content:center; gap:4px; overflow:hidden; }
+  .pe-bt small i{ flex:none; font-style:normal; font-size:11.5px; font-weight:600; padding:1px 7px; border-radius:999px; background:var(--m-sec); color:var(--m-muted); white-space:nowrap; }
+  .pe-bt small i.pe-bt-crit{ background:var(--m-l-critico); color:var(--m-critico); }
+  .pe-bt small i.pe-bt-atb{ background:color-mix(in srgb, var(--m-rame, #b8862b) 16%, var(--m-carta)); color:var(--m-rame, #b8862b); }
+  .pe-bt small i.pe-bt-dim{ background:color-mix(in srgb, var(--m-blu) 14%, var(--m-carta)); color:var(--m-blu); }
+  .pe-bt small i.pe-bt-iso{ background:color-mix(in srgb, var(--m-critico) 10%, var(--m-carta)); color:var(--m-critico); }
+  .pe-ev-riass{ display:none; }
+  html[data-pe] #card-sesso.pe-ev-chiusa .pe-ev{ display:none; }
+  html[data-pe] #card-sesso.pe-ev-chiusa .pe-ev-riass{ display:flex; align-items:center; gap:8px; width:100%; margin:2px 0 10px; padding:10px 12px; border:1px solid var(--m-line); border-radius:12px; background:var(--m-box); color:var(--m-ink); font:500 15px var(--m-sans); text-align:left; cursor:pointer; }
+  .pe-ev-riass span{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pe-ev-riass svg{ width:16px; height:16px; flex:none; color:var(--m-muted); }
+  /* il critico da vedere, in cima a Da fare oggi */
+  html[data-pe] .pe-fare-crit .m-voce{ color:var(--m-critico); }
+  html[data-pe] .pe-fare-crit .m-voce svg{ color:var(--m-critico); }
+  html[data-pe] .pe-fare-crit .m-fare-ok{ visibility:hidden; }
+  html[data-pe] .pe-fare-crit .m-voce > svg:first-child{ --k:var(--m-critico); }
+  html[data-pe] .pe-stato.pe-stato-vedi{ background:var(--m-sec); color:var(--m-muted); }
+  html[data-pe] .pe-stato.pe-stato-crit{ background:var(--m-l-critico); color:var(--m-critico); }
+  .pe-st-fermo{ cursor:default; }
   .mpd-eo{ margin:0; font-size:15px; line-height:1.55; color:var(--m-ink-2); }
   /* LA RICERCA */
   .pe-cerca-wrap{ position:relative; margin:16px 0 4px; }
@@ -26839,7 +26861,7 @@ function disegna(verso){
   // schermata dei tag col tema dell'app), una domanda alla volta
   temaVisita(M.vista === 'eo' && !UI_MP);
   if(UI_MP) mpPrima();
-  if(M.vista === 'eo'){ $m('#m-main').style.display = 'none'; barra('', ['fatto', 'Fatto']); $m('#m-bar-t').textContent = M.letto || ''; if(UI_MP) mpGuida(); return; }
+  if(M.vista === 'eo'){ $m('#m-main').style.display = 'none'; barra('', ['fatto', 'Fatto']); $m('#m-bar-t').textContent = M.letto || ''; if(UI_PE) peBarraVisita(); if(UI_MP) mpGuida(); return; }
   $m('#m-main').classList.toggle('m-main-home', M.vista === 'home' && !UI_MP);
   // EO Pocket al PC: fuori dalla home il diario agganciato torna al suo posto
   if(!UI_MP && M.vista !== 'home'){ document.documentElement.classList.remove('pk-pc'); mpUndock(); }
@@ -27156,6 +27178,12 @@ function bloccoFare(copiati, soloSettore, senzaConsegne){
   if(nomiSett && sett !== RIC){ copiati = 0; nomiSett.forEach(n => { const i = infoLetto(n); if(i.vistoOggi && i.copiato) copiati++; }); }
   let cambiato = false;
   const righe = [];
+  // Pocket Evolution: i critici non ancora visti oggi, per primi
+  if(UI_PE){
+    const tutti = nomiSett ? [...nomiSett] : [...new Set(settori().flatMap(x => mpNomi(x).map(y => y[0])))];
+    tutti.forEach(n => { const i = infoLetto(n); if(i.critico && !i.vistoOggi){ const a = pePaziente(n);
+      righe.push({ k:'crit|' + n, fatta:false, crit:true, attr:`data-m="letto" data-n="${esc(n)}"`, ic:PE_ICO.stella, nome:`Critico · letto ${peLetto(n)}${a && a.nome ? ' · ' + esc(peCognome(a.nome)) : ''}`, dato:'' }); } });
+  }
   // post-degenze dal 10° giorno: fatte quando oggi ce n'erano e ora non più.
   // Si ricordano quelle viste oggi, per dire poi se sono state risolte (non
   // ci sono più) o rimandate (l'avviso è passato a un altro giorno)
@@ -27214,7 +27242,7 @@ function bloccoFare(copiati, soloSettore, senzaConsegne){
       ? `<button class="m-fare-ok" data-m="segna" data-k="${esc(r.k)}" data-e="${r.etich}" aria-pressed="${r.fatta}" aria-label="${r.etich}${r.fatta ? ': tocca per togliere' : '?'}">${ICON.ok}</button>`
       : `<span class="m-fare-ok" aria-hidden="true">${ICON.ok}</span>`;
     const destra = r.conta ? `<span class="m-vc">${r.conta}</span>` : `<span class="m-vv">${r.dato || ''}</span>`;
-    return `<div class="m-fare-r${r.fatta ? ' m-fatta' : ''}${appena(r.k) ? ' m-appena' : ''}" data-k="${esc(r.k)}"><button class="m-voce" ${r.attr}>${r.ic}<span class="m-vn">${r.nome}</span>${destra}</button>${segno}</div>`;
+    return `<div class="m-fare-r${r.fatta ? ' m-fatta' : ''}${r.crit ? ' pe-fare-crit' : ''}${appena(r.k) ? ' m-appena' : ''}" data-k="${esc(r.k)}"><button class="m-voce" ${r.attr}>${r.ic}<span class="m-vn">${r.nome}</span>${destra}</button>${segno}</div>`;
   }).join('')}${pratiche}</div>`;
   return { html, chiavi:new Set(righe.map(r => r.k.startsWith('cons|') ? 'cons' : r.k)) };
 }
@@ -30696,8 +30724,10 @@ function mpOggiPC(dati, saluto, frase, pk){
   mpDatiPC = dati;
   const lettere = passi.filter(p => p.stato === 'lettera').length;
   const gruppi = [
+    // Pocket Evolution: il critico non ancora visto sta in cima, finché non lo si vede
+    ['Prima il critico', UI_PE ? passi.filter(p => p.k.startsWith('vis|') && p.stato === 'critico') : []],
     ['Diari da completare e copiare', passi.filter(p => p.k.startsWith('dia|'))],
-    ['Da vedere', passi.filter(p => p.k.startsWith('vis|') || p.k === 'giro' || p.k === 'scegli' || p.k === 'guardia')],
+    ['Da vedere', passi.filter(p => (p.k.startsWith('vis|') && !(UI_PE && p.stato === 'critico')) || p.k === 'giro' || p.k === 'scegli' || p.k === 'guardia')],
     ['Lettere e consegne', passi.filter(p => !p.k.startsWith('dia|') && !p.k.startsWith('vis|') && p.k !== 'giro' && p.k !== 'scegli' && p.k !== 'guardia')],
     // i diari copiati in una riga sola, che si apre col clic (mpCopAperti)
     ['Fatto oggi', [...fattiAltri, ...(mpCopAperti ? fatti : [])]]
@@ -30712,7 +30742,8 @@ function mpOggiPC(dati, saluto, frase, pk){
   else if(!passi.length && !mpScelto) mpSel = null;
   else if(!mpVoci.some(v => v.k === mpSel)){
     const stessa = mpSelLetto && mpVoci.find(v => v.letto === mpSelLetto && mpEDiario(v));
-    mpSel = (stessa || mpVoci.find(v => !v.copiato && !v.fattoOk && !v.sett) || (passi.length ? mpVoci.find(v => !v.sett) : null) || {}).k || null;
+    // Pocket Evolution: il critico sta in cima, ma al PC si parte dal primo diario da copiare
+    mpSel = (stessa || (UI_PE && mpVoci.find(v => mpEDiario(v) && !v.copiato && !v.fattoOk)) || mpVoci.find(v => !v.copiato && !v.fattoOk && !v.sett) || (passi.length ? mpVoci.find(v => !v.sett) : null) || {}).k || null;
   }
   const num = (n, t, cl) => `<div class="mpd-num${cl ? ' ' + cl : ''}"><dd>${n}</dd><dt>${t}</dt></div>`;
   const link = (attr, t) => `<button class="mpd-link" ${attr}>${t}</button>`;
@@ -30744,7 +30775,7 @@ function mpOggiPC(dati, saluto, frase, pk){
       <span class="mp-tessera${p.fattoOk ? ' mp-t-cop' : p.stato ? ' mp-t-' + p.stato : ''}">${p.ico || esc(p.et || '')}</span>
       <span class="mpd-rt"><b>${esc(p.titolo)}${UI_PE ? peRigaNome(p.letto) : ''}</b><small>${esc(p.sotto)}${UI_PE ? peRigaPat(p.letto) : ''}</small></span>${p.copiato || p.fattoOk ? `<i class="mpd-ok">${ICON.ok}</i>` : ''}
     </button>`;
-  const gruppo = ([t, v]) => `<p class="mpd-gr">${t}<span>${UI_PE && t === 'Da vedere' && daVedere ? daVedere : v.length}</span></p>${v.map(riga).join('')}`;
+  const gruppo = ([t, v]) => `<p class="mpd-gr">${t}<span>${UI_PE && t === 'Da vedere' && daVedere ? daVedere - passi.filter(p => p.k.startsWith('vis|') && p.stato === 'critico').length : v.length}</span></p>${v.map(riga).join('')}`;
   const giu = gruppi.filter(g => g[0] === 'Lettere e consegne' || g[0] === 'Fatto oggi');
   const su = gruppi.filter(g => !giu.includes(g));
   // niente più da fare: al posto dell'elenco, "Tutto fatto per oggi"
@@ -30869,7 +30900,7 @@ function mpDett(){
     const focus = p && p.k.startsWith('pe|'), fi = focus ? infoLetto(p.letto) : null;
     const agganciabile = p && p.letto && (diario || (focus && fi.occupato && fi.vistoOggi));
     if(agganciabile){ mpDock(p); mpDettK = chiave; return; }
-    if(focus){ mpUndock(); mpDettK = chiave; return peDaVedere(box, p.letto, fi); }
+    if(focus || (p && p.letto && p.k.startsWith('vis|'))){ mpUndock(); mpDettK = chiave; return peDaVedere(box, p.letto, fi || infoLetto(p.letto)); }
     if(document.documentElement.classList.contains('pe-pieno')) pePieno(false);
   }
   if(diario){ mpDock(p); mpDettK = chiave; return; }
@@ -31636,7 +31667,7 @@ function peGiornata(id){
 // la riga sotto il titolo: età, patologia, giornata
 function peSottotitolo(nome){
   const a = pePaziente(nome) || {}, e = voce(nome), g = e ? peGiornata(e[0]) : 0;
-  return [a.eta ? `${a.eta}\u00a0anni` : '', a.patologia ? a.patologia.charAt(0).toLowerCase() + a.patologia.slice(1) : '', g > 1 ? `${g}ª\u00a0giornata` : ''].filter(Boolean).join(' · ');
+  return [a.eta ? `${a.eta}\u00a0anni` : '', a.patologia ? (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(a.patologia) ? a.patologia.charAt(0).toLowerCase() + a.patologia.slice(1) : a.patologia) : '', g > 1 ? `${g}ª\u00a0giornata` : ''].filter(Boolean).join(' · ');
 }
 // LA TESTA DEL DIARIO: lo stato in una pillola e l'ora della visita, il
 // letto col nome del paziente, sotto età, patologia e giornata (un tocco
@@ -31649,9 +31680,33 @@ function peSchedaTesta(i){
   const sotto = peSottotitolo(M.letto);
   return `<div class="pe-st">
     <div class="pe-st-su"><span class="m-stato pe-stato${i.copiato ? ' m-ok' : ''}" id="m-stato">${i.copiato ? 'Copiato' : 'Da copiare'}</span>${ora ? `<span class="pe-visto">Visto alle ${ora}</span>` : ''}<span class="m-pallini" id="m-s-pallini"></span></div>
-    <div class="m-s-titolo"><h2 id="pe-st-h2">${esc(a.nome ? `${breve} · ${peNomeBello(a.nome)}` : M.letto)}</h2></div>
+    <div class="m-s-titolo"><h2 id="pe-st-h2">${esc(a.nome ? `${breve} · ${peNomeBello(a.nome)}` : breve)}</h2></div>
     <button class="pe-st-sotto${a.nome || a.patologia || a.eta ? '' : ' pe-st-vuoto'}" id="pe-st-sotto" data-m="pe-paz-apri" aria-label="Nome, età e patologia">${a.nome || a.patologia || a.eta ? `${esc(sotto || 'Aggiungi età e patologia')}${PE_ICO.penna}` : `${ICON.piu}Nome, età e patologia`}</button>
   </div>`;
+}
+// LA TESTATA DELLA VISITA (al letto, sul telefono): sempre in vista il letto
+// col paziente e, sotto, quello che conta oggi: critico, antibiotico con la
+// giornata, esami domani, dimissione, isolamento
+function peOggiLetto(nome){
+  const i = infoLetto(nome), v = [];
+  if(i.critico) v.push(['crit', 'critico']);
+  if(!i.occupato) return v;
+  try{ ((calcolaAiuti(i.p, i.id) || {}).atb || []).forEach(x => v.push([x.giorni >= 7 ? 'atb' : '', `${x.nome} ${numeroRomano(x.giorni)}`])); } catch(e){}
+  if(i.pall.esamiDomani) v.push(['', 'esami domani']);
+  if(i.pall.dimOggi || i.pall.dimDomani) v.push(['dim', `dimissione ${i.pall.dimOggi ? 'oggi' : 'domani'}`]);
+  if(i.iso){ let g = ''; try{ const st = statoScheda(i.id, i.p); g = ((isolamentoPerLetto(nome, st && st.isolamento) || {}).germe || '').trim(); } catch(e){} v.push(['iso', g || 'isolamento']); }
+  return v;
+}
+function peBarraVisita(){
+  const t = $m('#m-bar-t'); if(!t || !M.letto) return;
+  const a = pePaziente(M.letto) || {}, breve = peLetto(M.letto), oggi = peOggiLetto(M.letto);
+  t.classList.add('pe-bt');
+  t.innerHTML = `<b>${breve}${a.nome ? ` · ${esc(peNomeBello(a.nome))}` : ''}</b>${oggi.length ? `<small>${oggi.map(([c, x]) => `<i class="pe-bt-${c || 'n'}">${esc(x)}</i>`).join('')}</small>` : (a.patologia ? `<small><i class="pe-bt-n">${esc(a.patologia)}</i></small>` : '')}`;
+  // il riquadro Paziente: già compilato, i campi restano chiusi in una riga
+  const cs = document.getElementById('card-sesso');
+  if(cs) cs.classList.toggle('pe-ev-chiusa', !!a.nome);
+  const r = document.getElementById('pe-ev-riass');
+  if(r) r.innerHTML = a.nome ? `<span>${esc([peNomeBello(a.nome), a.eta ? a.eta + ' anni' : '', a.patologia].filter(Boolean).join(' · '))}</span>${PE_ICO.penna}` : '';
 }
 function pePazHtml(nome, modifica){
   if(!modifica) return '<div class="pe-paz" id="pe-paz" hidden></div>';
@@ -31870,7 +31925,9 @@ function peRail(){
 function peDaVedere(box, nome, i){
   const a = pePaziente(nome) || {};
   let eo = ''; try{ const d = i.id ? leggiDiario(i.id) : null; eo = d && d.eo || ''; } catch(e){}
-  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${esc(nome)}${peRigaNome(nome)}</h2><p>${i.occupato ? (i.giorniVisita === 1 ? 'Visto ieri · ancora da vedere oggi' : 'Ancora da vedere oggi') : 'Letto senza scheda'}${a.patologia ? ' · ' + esc(a.patologia) : ''}</p></div></div>
+  const sotto = peSottotitolo(nome);
+  box.innerHTML = `<div class="pe-st"><div class="pe-st-su"><span class="m-stato pe-stato pe-stato-vedi${i.critico ? ' pe-stato-crit' : ''}">${i.critico ? 'Critico · da vedere' : 'Da vedere'}</span>${i.occupato && i.giorniVisita === 1 ? '<span class="pe-visto">Visto ieri</span>' : ''}</div>
+    <div class="m-s-titolo"><h2>${peLetto(nome)}${a.nome ? ' · ' + esc(peNomeBello(a.nome)) : ''}</h2></div>${sotto ? `<p class="pe-st-sotto pe-st-fermo">${esc(sotto)}</p>` : ''}${i.occupato ? '' : '<p class="pe-st-sotto pe-st-fermo">Letto senza scheda</p>'}</div>
     ${eo ? `<p class="mpd-lbl">L'ultimo esame obiettivo</p><p class="mpd-eo">${esc(eo)}</p>` : ''}
     <div class="mpd-azioni mpd-una"><button class="mp-btn" data-mp="pe-visita" data-n="${esc(nome)}">Fai la visita<kbd>↵</kbd></button></div>`;
   box.classList.remove('mpd-cambia'); void box.offsetWidth; box.classList.add('mpd-cambia');
@@ -31941,8 +31998,9 @@ if(UI_PE){
   // nella visita, il riquadro Paziente ha in cima nome e patologia
   const cs = document.getElementById('card-sesso');
   if(cs){
-    cs.querySelector('h2').insertAdjacentHTML('afterend', `<div class="group pe-ev"><label><span class="group-label">Nome</span><input type="text" id="pe-ev-nome" placeholder="Cognome e nome" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label><label class="pe-ev-eta"><span class="group-label">Età</span><input type="text" id="pe-ev-eta" placeholder="anni" inputmode="numeric" maxlength="3" oninput="this.value=this.value.replace(/\D/g,'')" autocomplete="off" enterkeyhint="next"></label><label><span class="group-label">Patologia</span><input type="text" id="pe-ev-pat" placeholder="es. polmonite, scompenso" list="pe-pat-ev" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label><datalist id="pe-pat-ev">${PE_PATOLOGIE.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>`);
-    const salva = () => { if(M.vista === 'eo' && M.letto) peScriviPaziente(M.letto, $m('#pe-ev-nome').value, $m('#pe-ev-pat').value, $m('#pe-ev-eta').value); };
+    cs.querySelector('h2').insertAdjacentHTML('afterend', `<button type="button" class="pe-ev-riass" id="pe-ev-riass" aria-label="Modifica nome, età e patologia"></button><div class="group pe-ev"><label><span class="group-label">Nome</span><input type="text" id="pe-ev-nome" placeholder="Cognome e nome" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label><label class="pe-ev-eta"><span class="group-label">Età</span><input type="text" id="pe-ev-eta" placeholder="anni" inputmode="numeric" maxlength="3" oninput="this.value=this.value.replace(/\D/g,'')" autocomplete="off" enterkeyhint="next"></label><label><span class="group-label">Patologia</span><input type="text" id="pe-ev-pat" placeholder="es. polmonite, scompenso" list="pe-pat-ev" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label><datalist id="pe-pat-ev">${PE_PATOLOGIE.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>`);
+    const salva = () => { if(M.vista === 'eo' && M.letto){ peScriviPaziente(M.letto, $m('#pe-ev-nome').value, $m('#pe-ev-pat').value, $m('#pe-ev-eta').value); const c = cs.classList.contains('pe-ev-chiusa'); peBarraVisita(); cs.classList.toggle('pe-ev-chiusa', c); } };
+    document.getElementById('pe-ev-riass').addEventListener('click', () => { cs.classList.remove('pe-ev-chiusa'); setTimeout(() => $m('#pe-ev-nome').focus(), 20); });
     ['pe-ev-nome', 'pe-ev-eta', 'pe-ev-pat'].forEach(id => {
       const i = document.getElementById(id);
       i.addEventListener('change', salva);
