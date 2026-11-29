@@ -47,6 +47,8 @@ Sul telefono la guardia ha una home sua, che scorre tutta insieme: in cima la ca
   - passando col mouse su un'icona compare il suo nome;
   - la scrivania si allarga nello spazio lasciato libero.
 
+  Con la barra (intera o ridotta) la scrivania parte subito dopo, con lo stesso stacco dei bordi, e prende tutta la larghezza che resta.
+
   La scelta resta ricordata su questo dispositivo.
   
   Sulla scrivania, in alto, ci sono la data col settore e i suoi pazienti ("Settore B · 13 pazienti") e il saluto grande. Ogni numero compare una volta sola: l'avanzamento del giro sta solo nel tondo, diari e critici nell'elenco, e la barra laterale non ha numeri (serve solo a spostarsi). Sotto il saluto ci sono le **quattro tessere del radar**, con quello che l'elenco non dice e che di solito si scopre aprendo i diari uno per uno. Contano il settore scelto (o tutti i settori, finché non se n'è scelto uno):

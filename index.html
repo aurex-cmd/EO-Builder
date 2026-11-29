@@ -26457,7 +26457,13 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   html[data-pe].pe-side-on:not(.pe-eo) body{ transition:padding-left .25s var(--m-molla); }
   html[data-pe].pe-side-on.pe-stretta .pe-side{ width:76px; padding:16px 10px 10px; overflow:visible; }
   html[data-pe].pe-side-on.pe-stretta:not(.pe-eo) body{ padding-left:108px; }
-  html[data-pe].pe-side-on.pe-stretta.pk-pc .m-main{ max-width:1480px; }
+  /* con la barra: la scrivania parte subito dopo, con lo stesso stacco dei
+     bordi (16px), e prende tutta la larghezza che resta */
+  html[data-pe].pe-side-on.pk-pc .m-main{ max-width:none; margin:0; padding-left:0; padding-right:16px; }
+  html[data-pe].pe-side-on.pk-pc .pkd{ max-width:1720px; }
+  html[data-pe].pe-side-on.pe-pieno.pk-pc .m-main{ padding-left:0; padding-right:16px; }
+  html[data-pe].pe-side-on.pk-pc .m-main{ padding-top:16px; }
+  html[data-pe].pe-side-on .pkd{ height:calc(100dvh - 32px); }
   html.pe-stretta .pe-brand{ flex-direction:column; gap:10px; padding:2px 0 0; }
   html.pe-stretta .pe-brand-t, html.pe-stretta .pe-cerca-wrap, html.pe-stretta .pe-nav span, html.pe-stretta .pe-nav em, html.pe-stretta .pe-leaf span, html.pe-stretta .pe-me-t{ display:none; }
   html.pe-stretta .pe-lente-side{ display:grid; margin:10px auto 0; }
