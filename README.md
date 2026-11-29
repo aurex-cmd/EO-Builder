@@ -35,11 +35,19 @@ Sul telefono la guardia ha una home sua, che scorre tutta insieme: in cima la ca
 
 - **Sul telefono** la parte in alto della home resta quella di Pocket (il nome del reparto, la data e la card del Reparto col tondo). Sotto, "Da fare oggi" e "A portata di mano" hanno il titolo pieno, non in maiuscoletto; gli elenchi stanno in riquadri più arrotondati con un'ombra lieve, e ogni voce ha l'icona in un riquadrino colorato (Ricoveri rame, Dimissioni azzurro, Post-degenze verde, Rubrica viola, Aggiorna consegne rame). Lo stesso vale per la guardia e per gli elenchi delle pagine. In alto, accanto a "EO Pocket", c'è la scritta "evolution".
 - **Al PC** (finestra di almeno 1100 pixel) c'è a sinistra una **barra laterale** fissa:
-  - in alto il nome, il reparto e il tasto luna/sole che cambia tema;
+  - in alto il nome, il reparto e il tasto per ridurre la barra;
   - **Giro**: Scrivania, Reparto, Diari da copiare (apre il primo da copiare) e Ricoveri;
   - **Settori**: ogni settore col pallino (azzurro iniziato, verde tutti copiati); un clic apre il settore;
   - **A portata**: Dimissioni, Aggiorna consegne (Consegne weekend nei festivi), Post-degenze, Rubrica, Strumenti e Modalità guardia (o Esci dalla guardia);
-  - in fondo l'account, con lo stato della sincronizzazione.
+  - in fondo l'account, con lo stato della sincronizzazione, e accanto il tasto luna/sole del tema.
+
+  Il tasto in alto accanto al nome (o Ctrl/⌘ + B) **riduce la barra alle sole icone** e la riallarga. Da ridotta:
+  - i settori diventano tessere con la lettera e il pallino;
+  - la ricerca diventa una lente, che apre la ricerca a tutto schermo (⌘K funziona sempre);
+  - passando col mouse su un'icona compare il suo nome;
+  - la scrivania si allarga nello spazio lasciato libero.
+
+  La scelta resta ricordata su questo dispositivo.
   
   Sulla scrivania, in alto, ci sono la data col settore e i suoi pazienti ("Settore B · 13 pazienti") e il saluto grande. Ogni numero compare una volta sola: l'avanzamento del giro sta solo nel tondo, diari e critici nell'elenco, e la barra laterale non ha numeri (serve solo a spostarsi). Sotto il saluto ci sono le **quattro tessere del radar**, con quello che l'elenco non dice e che di solito si scopre aprendo i diari uno per uno. Contano il settore scelto (o tutti i settori, finché non se n'è scelto uno):
   - **Antibiotici da rivalutare**: quelli dalla VII giornata, col farmaco e la giornata (dalla XIV con la riga rossa);
