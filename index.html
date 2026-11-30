@@ -2002,6 +2002,12 @@
     --st-eta-1:#b5e6da; --st-eta-2:#7fd3be; --st-eta-3:#45bfa1; --st-eta-4:#1f9e80; --st-eta-5:#0c7f66;
   }
   .ric-stat{ padding-top:4px; display:flex; flex-direction:column; gap:14px; }
+  .ric-stat-vuoto{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:28px 18px 26px; text-align:center; color:var(--muted, #64748b); }
+  .ric-stat-vuoto svg{ width:34px; height:34px; margin-bottom:6px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.55; }
+  .ric-stat-vuoto b{ font-size:16px; font-weight:600; color:var(--text, #12181e); }
+  .ric-stat-vuoto span{ max-width:300px; font-size:14px; line-height:1.45; }
+  html[data-ui] .ric-stat-vuoto b{ color:var(--m-ink); } html[data-ui] .ric-stat-vuoto{ color:var(--m-muted); }
+  html[data-ui="minimal"] #ricoveri-view .admit-block.ric-cal:has(.ric-stat-vuoto) > .admit-block-head{ display:none; }
   .ric-stat-card{ background:var(--panel-2); border:1px solid var(--line); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
   .ric-stat-tit{ font-family:var(--font-mono); font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); }
   .ric-stat-hero .big{ display:flex; align-items:baseline; gap:10px; }
@@ -8351,6 +8357,14 @@ function renderCalendarioRicoveri(listCompleta){
   const corpo = document.createElement('div');
   if(ricoveriStatistiche && totale){
     renderStatisticheRicoveri(corpo, listCompleta);
+    box.appendChild(corpo);
+    container.appendChild(box);
+    return;
+  }
+  // statistiche senza ricoveri: niente calendario, due righe su cosa comparirà
+  if(ricoveriStatistiche){
+    corpo.className = 'ric-stat-vuoto';
+    corpo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Ancora nessun ricovero</b><span>Dal primo ricovero qui trovi quanti ne fai per turno e per mese, i giorni della settimana più pieni e le diagnosi più frequenti.</span>';
     box.appendChild(corpo);
     container.appendChild(box);
     return;
@@ -25363,9 +25377,9 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   html[data-m-tema="scuro"] .m-copia::before{ background:color-mix(in srgb, var(--m-teal) 78%, #000); }
   html[data-m-tema="scuro"] .m-ingr.m-pri{ background:linear-gradient(140deg, color-mix(in srgb, var(--m-notte) 72%, #000), color-mix(in srgb, var(--m-notte) 56%, #000)); border-color:color-mix(in srgb, var(--m-notte) 72%, #000); }
   /* il pulsante grande della home e la card dei letti liberi in guardia: una
-     sfumatura leggera e un'onda chiara che sale sul fondo */
-  html[data-ui] :is(.m-ingr.m-pri.m-rep-home, .m-gu-card){ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath d='M0 200 V175 C 140 175 210 70 400 45 V200Z' fill='white' fill-opacity='.11'/%3E%3Cpath d='M0 200 C 170 196 250 120 400 105 V200Z' fill='white' fill-opacity='.07'/%3E%3C/svg%3E") right bottom/100% 75% no-repeat, linear-gradient(135deg, color-mix(in srgb, var(--m-notte) 88%, #fff), color-mix(in srgb, var(--m-notte) 80%, #000)); }
-  html[data-ui][data-m-tema="scuro"] :is(.m-ingr.m-pri.m-rep-home, .m-gu-card){ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath d='M0 200 V175 C 140 175 210 70 400 45 V200Z' fill='white' fill-opacity='.08'/%3E%3Cpath d='M0 200 C 170 196 250 120 400 105 V200Z' fill='white' fill-opacity='.05'/%3E%3C/svg%3E") right bottom/100% 75% no-repeat, linear-gradient(140deg, color-mix(in srgb, var(--m-notte) 72%, #000), color-mix(in srgb, var(--m-notte) 56%, #000)); }
+     sfumatura leggera e due cerchi chiari, uno grande in alto a destra che esce dal bordo e uno più piccolo in basso */
+  html[data-ui] :is(.m-ingr.m-pri.m-rep-home, .m-gu-card){ background:radial-gradient(circle 170px at calc(100% + 40px) -50px, rgba(255,255,255,.10) 0 169px, transparent 170px), radial-gradient(circle 110px at 62% calc(100% + 70px), rgba(255,255,255,.06) 0 109px, transparent 110px), linear-gradient(135deg, color-mix(in srgb, var(--m-notte) 88%, #fff), color-mix(in srgb, var(--m-notte) 80%, #000)); }
+  html[data-ui][data-m-tema="scuro"] :is(.m-ingr.m-pri.m-rep-home, .m-gu-card){ background:radial-gradient(circle 170px at calc(100% + 40px) -50px, rgba(255,255,255,.07) 0 169px, transparent 170px), radial-gradient(circle 110px at 62% calc(100% + 70px), rgba(255,255,255,.045) 0 109px, transparent 110px), linear-gradient(140deg, color-mix(in srgb, var(--m-notte) 72%, #000), color-mix(in srgb, var(--m-notte) 56%, #000)); }
   html[data-m-tema="scuro"] :is(.m-piede a, .m-bar .m-azione), html[data-m-tema="scuro"] .m-voce .m-vc, html[data-m-tema="scuro"] .m-rigalink .m-conta{ color:var(--m-link); }
   html[data-m-tema="scuro"] :is(.m-ingr:not(.m-pri) .m-sh, .m-home-info b){ color:var(--m-muted); }
   html[data-m-tema="scuro"] .m-voce:active, html[data-m-tema="scuro"] .m-righe .m-rigalink:active{ background:var(--m-box); }
