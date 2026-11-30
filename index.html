@@ -8369,7 +8369,7 @@ function renderCalendarioRicoveri(listCompleta){
   // statistiche senza ricoveri: niente calendario, due righe su cosa comparirà
   if(ricoveriStatistiche){
     corpo.className = 'ric-stat-vuoto';
-    corpo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Ancora nessun ricovero</b><span>Dal primo ricovero qui trovi quanti ne fai per turno e per mese, i giorni della settimana più pieni e le diagnosi più frequenti.</span>';
+    corpo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Ancora nessun ricovero</b><span>Dopo il primo ricovero qui vedrai quanti ricoveri fai per turno e per mese, in quali giorni della settimana ne arrivano di più e quali sono le diagnosi più frequenti.</span>';
     box.appendChild(corpo);
     container.appendChild(box);
     return;
