@@ -2002,6 +2002,7 @@
     --st-eta-1:#b5e6da; --st-eta-2:#7fd3be; --st-eta-3:#45bfa1; --st-eta-4:#1f9e80; --st-eta-5:#0c7f66;
   }
   .ric-stat{ padding-top:4px; display:flex; flex-direction:column; gap:14px; }
+  #ricoveri-tabs-group.ric-in-stat{ display:none !important; }
   .ric-stat-vuoto{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:28px 18px 26px; text-align:center; color:var(--muted, #64748b); }
   .ric-stat-vuoto svg{ width:34px; height:34px; margin-bottom:6px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.55; }
   .ric-stat-vuoto b{ font-size:16px; font-weight:600; color:var(--text, #12181e); }
@@ -7390,6 +7391,7 @@ function renderRicoveriLista(){
   const calEl = document.getElementById('ricoveri-calendario');
   if(parole.length){
     if(calEl) calEl.style.display = 'none';
+    group.classList.remove('ric-in-stat');
     const trovati = listCompleta
       .filter(r => { const n = norm(r.label || `Ricovero ${r.seq}`); return parole.every(w => n.includes(w)); })
       .sort((a, b) => (b.creatoIl || 0) - (a.creatoIl || 0));
@@ -8300,6 +8302,9 @@ function renderStatisticheRicoveri(el, list){
 function renderCalendarioRicoveri(listCompleta){
   const container = document.getElementById('ricoveri-calendario');
   container.innerHTML = '';
+  // in Statistiche i ricoveri del giorno non servono: la riga si nasconde
+  const gruppoGiorno = document.getElementById('ricoveri-tabs-group');
+  if(gruppoGiorno) gruppoGiorno.classList.toggle('ric-in-stat', !!ricoveriStatistiche);
 
   // quanti ricoveri per ciascun giorno, per i puntini e per il riepilogo di oggi
   const conteggioPerGiorno = {};
