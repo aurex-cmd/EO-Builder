@@ -12612,7 +12612,7 @@ const NOMI_LETTERE_CONSEGNA = { V:'visita', E:'esami ematochimici', S:'esame str
 //    contatto
 // (un "quantiferon +" senza la parola isolamento non basta: aereo solo se
 // scritto). Il germe citato altrove (es. nelle comorbidità) non conta
-const GERMI_ISOLAMENTO_RE = /clostridi\w*|\bcl?\.?\s?diff\w*|\bkpc\b|\besbl\b|\bcre\b|\b[mx]dr\b|\bvre\b|\bmrsa\b|carbapenem\w*|\bndm\b|\boxa[\s-]?48\b|acinetobacter(?:\s+baumannii)?|tampone\s+rettale\s+pos\w*/i;
+const GERMI_ISOLAMENTO_RE = /clostridi\w*|\bcl?\.?\s?diff\w*|\bkpc\b|\besbl\b|\bcre\b|\b[mx]dr\b|\bvre\b|\bmrsa\b|carbapenem\w*|\bndm\b|\boxa[\s-]?48\b|acinetobacter(?:\s+baumannii)?|tampone\s+rettale\s+pos\w*|\btamp(?:one)?\.?\s+rett(?:ale)?\.?(?!\s+neg)(?=\s+[a-z])/i;
 function isolamentoDaIntestazione(intestazione){
   const t = (intestazione || '').replace(/\s+/g, ' ').trim();
   if(!t) return null;
@@ -12626,19 +12626,23 @@ function isolamentoDaIntestazione(intestazione){
   // quantiferon positivo / TBC accanto al nome: isolamento aereo anche
   // senza la parola "isolamento"
   if(/quantiferon|\btbc\b|tubercol\w*/i.test(t)) tipi.add('aereo');
+  // COVID accanto al nome ("- COVID", "COVID POS"), non "covid neg"
+  const covid = /\b(?:covid|sars[\s-]?cov[\s-]?2)\b(?!\W*neg)/i.test(t);
+  if(covid){ tipi.add('contatto'); tipi.add('droplets'); }
   if(haIsolamento && !tipi.size){
     if(/\btb\b|\bbk\b/i.test(t)) tipi.add('aereo');
     else tipi.add('contatto');
   }
   if(!tipi.size) return null;
-  let germe = '';
+  let germe = covid && !g ? 'SARS-CoV-2' : '';
   if(g){
     if(/clostridi|diff/i.test(g[0])) germe = 'Clostridioides difficile';
     else{
       // il germe vero e proprio: dopo "tampone rettale positivo (a/per)",
       // oppure le parole subito prima della sigla ("P aeruginosa MDR")
-      const tr = /tampone\s+rettale\s+pos\w*\s*(?:a|per)?\s*([^,;()]+)/i.exec(t);
-      if(tr) germe = tr[1];
+      const tr = /tamp(?:one)?\.?\s+rett(?:ale)?\.?\s*(?:pos\w*)?\s*(?:a|per)?\s*([^,;()]+)/i.exec(t);
+      // "Pseud Aer", "Pseudo aer." (scritti in fretta accanto al nome)
+      if(tr) germe = tr[1].replace(/\bpseud\w*\.?\s*aer\w*\.?/i, 'Pseudomonas aeruginosa');
       else{
         // (andando indietro ci si ferma al COGNOME NOME in maiuscolo)
         const parole = t.slice(0, g.index).split(/\s+/).filter(Boolean);
@@ -12749,6 +12753,22 @@ function estraiIsolamentiPerLetto(testoCompleto){
   return risultato;
 }
 
+// l'etichetta delle consegne: "Consegne:", ma anche "Consegne WE:",
+// "Consegne we:", "Consegne nel WE:", "Consegne weekend:", "Consegne fine
+// settimana:" (prima solo la prima: le altre venivano saltate, e con loro
+// il letto). Se nello stesso letto ce n'è più d'una, si tengono tutte
+const ETICHETTA_CONSEGNE = String.raw`Consegne(?:\s+(?:nel\s+|del\s+|per\s+(?:il\s+)?)?(?:WE|week[\s-]?end|fine\s+settimana))?\s*:`;
+function testoConsegneDelBlocco(blocco){
+  const re = new RegExp(ETICHETTA_CONSEGNE + String.raw`([\s\S]*?)(?=(?:Tel\.?\s*)?Familiari\s*:|Data\s*(?:colloquio|agg)\s*:|` + ETICHETTA_CONSEGNE + '|$)', 'gi');
+  const parti = [];
+  let m;
+  while((m = re.exec(blocco))){
+    const t = m[1].trim();
+    if(t && !parti.includes(t)) parti.push(t);
+    if(m[0].length === 0) re.lastIndex++;
+  }
+  return parti.join('\n');
+}
 function estraiConsegnePerLetto(testoCompleto){
   const risultato = {};
   const reLetto = /Letto\s+(\d+(?:\.\d+)?)/gi;
@@ -12760,11 +12780,8 @@ function estraiConsegnePerLetto(testoCompleto){
   marcatori.forEach((mk, i) => {
     const fine = (i + 1 < marcatori.length) ? marcatori[i + 1].pos : testoCompleto.length;
     const blocco = testoCompleto.slice(mk.pos, fine);
-    const mConsegne = blocco.match(/Consegne\s*:([\s\S]*?)(?:(?:Tel\.?\s*)?Familiari\s*:|Data\s*(?:colloquio|agg)\s*:|$)/i);
-    if(mConsegne){
-      const testoConsegne = mConsegne[1].trim();
-      if(testoConsegne) risultato[mk.nome] = testoConsegne;
-    }
+    const testoConsegne = testoConsegneDelBlocco(blocco);
+    if(testoConsegne) risultato[mk.nome] = testoConsegne;
   });
   return risultato;
 }
@@ -13000,9 +13017,9 @@ function classificaConsegna(testo){
     // conta solo per E/S/C (gli "EE lun 5/10" letti di domenica no)
     // ("se agitato …" non conta più come V: è un'indicazione condizionata,
     // salvo che chieda esplicitamente di visitare — vedi togliCondizionali)
-    V: new RegExp('\\bvisit\\w*|controllo\\s+clinico|ob\\.?\\s*addome|ob\\.?\\s*torace|obiettivit[àa]\\s+clinica|\\brivalut\\w*|\\briveder\\w*|\\brived[oi]\\b|\\bvalutar\\w*\\s+clinicamente|\\bvalutazione\\s+clinica', 'i').test(togliCondizionali(testo)),
-    E: categoriaValidaOggi(togliCondizionali(testo), '\\b(ee|eec|ega|pcr|procalcitonina|emocromo|esami|troponina|tropo|tni)\\b'),
-    S: categoriaValidaOggi(togliCondizionali(testo), '\\b(rx|tc|eco\\w*|rmn|risonanza\\w*)\\b'),
+    V: new RegExp('\\bvisit\\w*|controllo\\s+clinico|ob\\.?\\s*addome|ob\\.?\\s*torace|obiettivit[àa]|esame\\s+obiettivo|\\bvalutar\\w*\\s+(?:il\\s+)?dolore|\\brivalut\\w*|\\briveder\\w*|\\brived[oi]\\b|\\bvalutar\\w*\\s+clinicamente|\\bvalutazione\\s+clinica', 'i').test(togliCondizionali(testo)),
+    E: categoriaValidaOggi(togliCondizionali(testo), '\\b(ee|eec|ega|pcr|procalcitonina|emocromo|esami|troponina|tropo|tni|routine)\\b'),
+    S: categoriaValidaOggi(togliCondizionali(testo), '\\b(rx|tc|eco\\w*|rmn|risonanza\\w*|doppler)\\b'),
     // le indicazioni condizionate ("se febbre emo", "se dolore RX") non
     // accendono E/S/C — vedi togliCondizionali
     // "emo"/"emoc"/"emocolture" e "uro"/"urocoltura", ma non le parole che
@@ -13045,8 +13062,8 @@ function estraiConsegnePerLettoReparto(testoCompleto, rep){
   marcatori.forEach((mk, i) => {
     const fine = (i + 1 < marcatori.length) ? marcatori[i + 1].pos : testoCompleto.length;
     const blocco = testoCompleto.slice(mk.pos, fine);
-    const mc = blocco.match(/Consegne\s*:([\s\S]*?)(?:(?:Tel\.?\s*)?Familiari\s*:|Data\s*(?:colloquio|agg)\s*:|$)/i);
-    if(mc && mc[1].trim() && !risultato[mk.nome]) risultato[mk.nome] = mc[1].trim();
+    const tc = testoConsegneDelBlocco(blocco);
+    if(tc && !risultato[mk.nome]) risultato[mk.nome] = tc;
   });
   return risultato;
 }
@@ -13075,7 +13092,12 @@ function analizzaConsegne(){
     // niente da segnalare oggi: consegna vuota, "su chiamata" senz'altro,
     // o tutto riferito a un giorno diverso da oggi (es. "EE lunedì" letto
     // di martedì) — vedi haQualcosaDaSegnalareOggi
-    if(!haQualcosaDaSegnalareOggi(testoConsegna)) return;
+    // (i critici però restano in elenco anche senza nulla da fare oggi:
+    // nel weekend servono tutti sotto gli occhi)
+    if(!haQualcosaDaSegnalareOggi(testoConsegna)){
+      if(critici[nomeLetto]) nuovoElenco[nomeLetto] = { V:false, E:false, S:false, C:false, fattoV:false, fattoE:false, fattoS:false, fattoC:false, testo:testoConsegna };
+      return;
+    }
     const classi = classificaConsegna(testoConsegna);
     nuovoElenco[nomeLetto] = {
       V: classi.V, E: classi.E, S: classi.S, C: classi.C,
