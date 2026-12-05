@@ -12602,6 +12602,16 @@ function isolamentoPerLetto(nomeLetto, isoScheda){
   return coloreIsolamento(daConsegne) ? daConsegne : null;
 }
 // pazienti critici del giorno (stessa scadenza delle consegne)
+// "5 da visitare · 2 esami · 1 strumentale · 3 colture": le consegne ancora
+// da fare, per lettera (prima un "N da fare" che contava le lettere insieme)
+function testoContoConsegne(c){
+  return [c.V && `${c.V} da visitare`, c.E && `${c.E} ${c.E === 1 ? 'esame' : 'esami'}`, c.S && `${c.S} ${c.S === 1 ? 'strumentale' : 'strumentali'}`, c.C && `${c.C} ${c.C === 1 ? 'coltura' : 'colture'}`].filter(Boolean).join(' · ');
+}
+function contaConsegneDaFare(cw, filtro){
+  const c = { V:0, E:0, S:0, C:0 };
+  Object.entries(cw).forEach(([nome, v]) => { if(v && typeof v === 'object' && (!filtro || filtro(nome))) ['V','E','S','C'].forEach(l => { if(v[l] && !v['fatto' + l]) c[l]++; }); });
+  return c;
+}
 function loadCritici(){
   try{
     const dati = JSON.parse(localStorage.getItem(CONSEGNE_KEY) || '{}') || {};
@@ -26250,6 +26260,13 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .pkd .mpd-lbl{ font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
   .pkd .mpd-testo{ font-size:16px; }
   .pkd .mpd-letti .mp-tessera{ width:60px; height:60px; font-size:16px; font-weight:800; }
+  /* guardia di giorno al PC: il reparto, chi vedere secondo le consegne */
+  .mpd-gu-conto{ margin:-2px 0 10px; font-size:13.5px; color:var(--m-muted); }
+  .mpd-gu-rep{ display:flex; flex-direction:column; gap:12px; margin-bottom:22px; }
+  .mpd-gu-sett-t{ margin:0 0 6px; font-size:12.5px; font-weight:700; color:var(--m-ink-2); }
+  .mpd-letti .mp-tessera.mpd-gu-t{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1.1; }
+  .mpd-gu-t small{ font-size:10px; font-weight:700; letter-spacing:.08em; color:var(--m-muted); }
+  .mpd-gu-t.mp-t-critico small{ color:var(--m-critico); }
   .pkd .mp-btn{ height:48px; border-radius:12px; font-size:16px; font-weight:600; }
   .pkd .mp-btn.mp-sec{ background:var(--m-sec); }
   .pkd .mpd-ill-fig > i, .pkd .mpd-ill-ico{ border-radius:14px; }
@@ -27248,7 +27265,7 @@ function bloccoFare(copiati, soloSettore, senzaConsegne){
     Object.entries(cw).forEach(([nome, v]) => { if(delSettore(nome)) ['V','E','S','C'].forEach(l => { if(v && v[l]){ tot++; if(!v['fatto' + l]) n++; } }); });
     const vuote = !Object.keys(cw).length;
     righe.push({ k:'cons', fatta:!vuote && !n, attr:'data-m="pagina" data-p="consegne"', ic:ICON.consegne, nome:'Consegne WE',
-      dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? `${n} da fare` : '' });
+      dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? testoContoConsegne(contaConsegneDaFare(cw, delSettore)) : '' });
   } else if(copiati || lettere[kCons]){
     righe.push({ k:kCons, segna:true, fatta:!!lettere[kCons], attr:'data-m="aggcons"', ic:ICON.consegne, nome:'Aggiorna consegne',
       dato:lettere[kCons] ? 'aggiornate' : 'diari di oggi', etich:'Consegne aggiornate' });
@@ -27851,7 +27868,33 @@ function aggiungiDaCampo(){
 }
 // pannello a destra al PC
 function guDett(box){
-  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${titoloGuardia()}</h2><p>${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase())}</p></div><button class="mp-btn mp-sec" data-m="gu-off">Esci dalla guardia</button></div>${htmlGuardia('dx')}`;
+  // di giorno (weekend, festivi, guardia di giorno) sopra le cose da fare
+  // c'è anche il reparto: chi vedere secondo le consegne, settore per settore
+  const reparto = inOrarioGuardia(new Date()) ? '' : htmlRepartoGuardia();
+  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${titoloGuardia()}</h2><p>${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase())}</p></div><button class="mp-btn mp-sec" data-m="gu-off">Esci dalla guardia</button></div>${reparto}${htmlGuardia('dx')}`;
+}
+// i letti da vedere secondo le consegne (lettere ancora da fare, o critici),
+// per settore: ogni tessera apre il letto; sotto il numero le lettere
+function htmlRepartoGuardia(){
+  const cw = loadConsegne(), crit = loadCritici();
+  const allegate = Object.keys(cw).length > 0;
+  if(!allegate){
+    if(!eFestivo(new Date())) return '';
+    return `<p class="m-lbl m-gu-tit">Reparto</p><div class="m-gu-lista"><button class="m-gu-r m-gu-agg" data-m="pagina" data-p="consegne"><span class="m-gu-t">Allega le consegne del weekend</span><span class="m-gu-ic">${ICON.piu}</span></button></div>`;
+  }
+  const daFare = n => { const v = cw[n]; return ['V','E','S','C'].filter(l => v && v[l] && !v['fatto' + l]); };
+  let tot = 0;
+  const sezioni = settori().map(s => {
+    const letti = mpNomi(s).filter(([n, , ap]) => !ap && cw[n] && (daFare(n).length || crit[n]));
+    if(!letti.length) return '';
+    tot += letti.length;
+    return `<div class="mpd-gu-sett"><p class="mpd-gu-sett-t">${esc(/^settore/i.test(s) ? s : 'Settore ' + s)}</p><div class="mpd-letti">${letti.map(([n, et]) =>
+      `<button class="mp-tessera mpd-gu-t${crit[n] ? ' mp-t-critico' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}${crit[n] ? ', critico' : ''}">${esc(et)}<small>${daFare(n).join(' ') || 'crit'}</small></button>`).join('')}</div></div>`;
+  }).join('');
+  const conto = testoContoConsegne(contaConsegneDaFare(cw));
+  return `<p class="m-lbl m-gu-tit">Reparto · da vedere${tot ? `<span class="m-gu-n">${tot}</span>` : ''}</p>
+    ${conto ? `<p class="mpd-gu-conto">${conto}</p>` : ''}
+    <div class="mpd-gu-rep">${sezioni || '<p class="mpd-gu-conto">Nessuno da vedere secondo le consegne.</p>'}</div>`;
 }
 
 function vHome(){
@@ -30617,7 +30660,7 @@ function mpPassi(){
     Object.entries(cw).forEach(([nome, v]) => { if(delSettore(nome)) ['V','E','S','C'].forEach(l => { if(v && v[l] && !v['fatto' + l]) n++; }); });
     if(Object.keys(cw).length && !n) fattiAltri.push({ k:'f-consw', fattoOk:true, ico:ICON.consegne, titolo:'Consegne del weekend', sotto:'Tutte fatte', azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
     if(!Object.keys(cw).length) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:'Ancora da allegare', azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
-    else if(n) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:`${n} da fare`, azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
+    else if(n) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:testoContoConsegne(contaConsegneDaFare(cw, delSettore)), azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
   } else if((f.lettere || {})[kCons]){
     fattiAltri.push({ k:'f-' + kCons, fattoOk:true, ico:ICON.consegne, titolo:'Consegne aggiornate', sotto:'Dai diari di oggi', azione:'Apri le consegne', vai:() => vai('aggcons'),
       disfa:() => { const x = leggiFare(); if(x.lettere){ delete x.lettere[kCons]; scriviFare(x); } } });
