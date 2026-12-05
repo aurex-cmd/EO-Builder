@@ -340,6 +340,8 @@
   .lettera-toggle.toggle-s.attivo{ background:#4dd0e1; border-color:#4dd0e1; color:#062226; box-shadow:0 0 10px rgba(77,208,225,.4); }
   .lettera-toggle.toggle-c{ border-color:#e08cc0; color:#e08cc0; }
   .lettera-toggle.toggle-c.attivo{ background:#e08cc0; border-color:#e08cc0; color:#2a0f1f; box-shadow:0 0 10px rgba(224,140,192,.4); }
+  .lettera-toggle.toggle-b{ border-color:#7bc47f; color:#7bc47f; }
+  .lettera-toggle.toggle-b.attivo{ background:#7bc47f; border-color:#7bc47f; color:#0f2a12; box-shadow:0 0 10px rgba(123,196,127,.4); }
   .bed-tile-consegna-badge{
     width:15px; height:15px; border-radius:50%; flex-shrink:0;
     display:flex; align-items:center; justify-content:center; z-index:1;
@@ -351,6 +353,7 @@
   .bed-tile-consegna-badge.e{ background:#b18cf0; left:9px; }
   .bed-tile-consegna-badge.s{ background:#4dd0e1; left:24px; }
   .bed-tile-consegna-badge.c{ background:#e08cc0; left:39px; }
+  .bed-tile-consegna-badge.b{ background:#7bc47f; left:54px; }
   /* etichette del diario: sobrie, sfondo neutro e una barretta colorata
      davanti a icona e nome. Il colore dice il tipo: antibiotico (verde,
      arancione dal 7° giorno, rosso dal 14°), richiesta in sospeso (viola),
@@ -390,6 +393,7 @@
   .diario-consegna-pallino.e{ background:#b18cf0; }
   .diario-consegna-pallino.s{ background:#4dd0e1; }
   .diario-consegna-pallino.c{ background:#e08cc0; }
+  .diario-consegna-pallino.b{ background:#7bc47f; }
   .diario-consegna-pallino.info{ background:#4a9fd9; color:#fff; font-style:italic; }
   .diario-consegna-testo{ margin:2px 0 8px; white-space:pre-wrap; font-size:13px; }
   /* letto consegnato (Reparto e riquadri-letto): bordo e alone azzurri,
@@ -2423,6 +2427,8 @@
   .lettera-toggle.toggle-s.attivo{ background:#4dd0e1; border-color:#4dd0e1; color:#062226; box-shadow:0 0 10px rgba(77,208,225,.4); }
   .lettera-toggle.toggle-c{ border-color:#e08cc0; color:#e08cc0; }
   .lettera-toggle.toggle-c.attivo{ background:#e08cc0; border-color:#e08cc0; color:#2a0f1f; box-shadow:0 0 10px rgba(224,140,192,.4); }
+  .lettera-toggle.toggle-b{ border-color:#7bc47f; color:#7bc47f; }
+  .lettera-toggle.toggle-b.attivo{ background:#7bc47f; border-color:#7bc47f; color:#0f2a12; box-shadow:0 0 10px rgba(123,196,127,.4); }
   .bed-tile-consegna-badge{
     width:15px; height:15px; border-radius:50%; flex-shrink:0;
     display:flex; align-items:center; justify-content:center; z-index:1;
@@ -2434,6 +2440,7 @@
   .bed-tile-consegna-badge.e{ background:#b18cf0; left:9px; }
   .bed-tile-consegna-badge.s{ background:#4dd0e1; left:24px; }
   .bed-tile-consegna-badge.c{ background:#e08cc0; left:39px; }
+  .bed-tile-consegna-badge.b{ background:#7bc47f; left:54px; }
   /* etichette del diario: sobrie, sfondo neutro e una barretta colorata
      davanti a icona e nome. Il colore dice il tipo: antibiotico (verde,
      arancione dal 7° giorno, rosso dal 14°), richiesta in sospeso (viola),
@@ -2473,6 +2480,7 @@
   .diario-consegna-pallino.e{ background:#b18cf0; }
   .diario-consegna-pallino.s{ background:#4dd0e1; }
   .diario-consegna-pallino.c{ background:#e08cc0; }
+  .diario-consegna-pallino.b{ background:#7bc47f; }
   .diario-consegna-pallino.info{ background:#4a9fd9; color:#fff; font-style:italic; }
   .diario-consegna-testo{ margin:2px 0 8px; white-space:pre-wrap; font-size:13px; }
   /* letto consegnato (Reparto e riquadri-letto): bordo e alone azzurri,
@@ -4033,6 +4041,7 @@
   .lettera-toggle.toggle-e:not(.attivo){ color:#6a3fc2; }
   .lettera-toggle.toggle-s:not(.attivo){ color:#0b6f7c; }
   .lettera-toggle.toggle-c:not(.attivo){ color:#a3407a; }
+  .lettera-toggle.toggle-b:not(.attivo){ color:#3f8a44; }
   .ric-cal-day.weekend, .ric-cal-weekday.weekend{ color:var(--signal); }
   :root #comandi-menu{ box-shadow:var(--clay-out); }
   :root #aurex-egg{ background:rgba(20,30,40,.4); }
@@ -6113,6 +6122,8 @@ window.addEventListener('online', () => pullAutomatico('rete'));
 setInterval(() => pullAutomatico('timer'), 60000);
 
 const PATIENTS_KEY = 'eo_builder_patients_v1';
+// lettere delle consegne: V visitare, E esami, S strumentali, C colturali, B bilanci
+const LETTERE_CONS = ['V','E','S','C','B'];
 const LAST_PATIENT_KEY = 'eo_builder_last_patient_v1';
 // solo locale (niente sincronizzazione cloud): è una preferenza di
 // navigazione di questo dispositivo, non un dato clinico da condividere
@@ -10690,8 +10701,8 @@ function apriLegendaReparto(){
     [tile('occupied', badge('bed-tile-isolamento-badge blu', 'i')), 'Isolamento aereo'],
     [tile('occupied', badge('bed-tile-isolamento-badge rosso', 'i')), 'Isolamento contatto + droplet + aereo'],
     [tile('occupied', badge('bed-tile-isolamento-badge verde', 'i')), 'Clostridium (acqua e sapone)'],
-    [tile('ha-consegne', ['V','E','S','C'].map(l => badge('bed-tile-consegna-badge ' + l.toLowerCase(), l)).join('')),
-      'Consegne da fare: <b>V</b> visita, <b>E</b> esami ematochimici, <b>S</b> esame strumentale, <b>C</b> esame colturale']
+    [tile('ha-consegne', LETTERE_CONS.map(l => badge('bed-tile-consegna-badge ' + l.toLowerCase(), l)).join('')),
+      'Consegne da fare: <b>V</b> visita, <b>E</b> esami ematochimici, <b>S</b> esame strumentale, <b>C</b> esame colturale, <b>B</b> bilancio idrico']
   ]);
   html += '<div class="legenda-nota">La × su un letto elimina la scheda (due tocchi per confermare). Tenendo premuto un pallino del settore (1,5 s) si svuota l\'intero settore.</div>';
   document.getElementById('isolamento-modal-titolo').textContent = 'Legenda';
@@ -10874,7 +10885,7 @@ function renderConsegneSettore(nomiLetti, consegne, group, lista){
     riga.appendChild(nomeEl);
     const lettere = document.createElement('div');
     lettere.style.cssText = 'display:flex; gap:6px; flex-shrink:0;';
-    ['V','E','S','C'].forEach(l => {
+    LETTERE_CONS.forEach(l => {
       const b = document.createElement('div');
       b.className = `lettera-toggle toggle-${l.toLowerCase()}` + (voce[l] && !voce['fatto' + l] ? ' attivo' : '');
       b.textContent = l;
@@ -11229,7 +11240,7 @@ function renderWardMap(){
     if(criticiCorrenti[nome]){ tile.classList.add('critico'); tile.title = (tile.title ? tile.title + ' · ' : '') + 'Paziente critico'; }
     if(consegnaLetto){
       tile.classList.add('ha-consegne');
-      const daFare = ['V','E','S','C'].filter(l => consegnaLetto[l] && !consegnaLetto['fatto' + l]);
+      const daFare = LETTERE_CONS.filter(l => consegnaLetto[l] && !consegnaLetto['fatto' + l]);
       daFare.forEach(lettera => {
         const badge = document.createElement('div');
         badge.className = `bed-tile-consegna-badge ${lettera.toLowerCase()}`;
@@ -12627,7 +12638,7 @@ function isolamentoPerLetto(nomeLetto, isoScheda){
 // "5 da visitare · 2 esami · 1 strumentale · 3 colture": le consegne ancora
 // da fare, per lettera (prima un "N da fare" che contava le lettere insieme)
 function testoContoConsegne(c){
-  return [c.V && `${c.V} da visitare`, c.E && `${c.E} ${c.E === 1 ? 'esame' : 'esami'}`, c.S && `${c.S} ${c.S === 1 ? 'strumentale' : 'strumentali'}`, c.C && `${c.C} ${c.C === 1 ? 'coltura' : 'colture'}`].filter(Boolean).join(' · ');
+  return [c.V && `${c.V} da visitare`, c.E && `${c.E} ${c.E === 1 ? 'esame' : 'esami'}`, c.S && `${c.S} ${c.S === 1 ? 'strumentale' : 'strumentali'}`, c.C && `${c.C} ${c.C === 1 ? 'coltura' : 'colture'}`, c.B && `${c.B} ${c.B === 1 ? 'bilancio' : 'bilanci'}`].filter(Boolean).join(' · ');
 }
 // nella pillola di «Da fare oggi» solo quelli da visitare (il resto è nelle
 // consegne); se non c'è nessuno da visitare, il primo tipo che resta
@@ -12636,8 +12647,8 @@ function contoBreveConsegne(c){
   return t.split(' · ')[0];
 }
 function contaConsegneDaFare(cw, filtro){
-  const c = { V:0, E:0, S:0, C:0 };
-  Object.entries(cw).forEach(([nome, v]) => { if(v && typeof v === 'object' && (!filtro || filtro(nome))) ['V','E','S','C'].forEach(l => { if(v[l] && !v['fatto' + l]) c[l]++; }); });
+  const c = { V:0, E:0, S:0, C:0, B:0 };
+  Object.entries(cw).forEach(([nome, v]) => { if(v && typeof v === 'object' && (!filtro || filtro(nome))) LETTERE_CONS.forEach(l => { if(v[l] && !v['fatto' + l]) c[l]++; }); });
   return c;
 }
 function loadCritici(){
@@ -12662,9 +12673,9 @@ function toggleLetteraConsegna(nomeLetto, lettera){
 }
 // pallini V/E/S/C ancora da fare (gli stessi dei letti in Reparto)
 function lettereConsegnaDaFare(voce){
-  return voce ? ['V','E','S','C'].filter(l => voce[l] && !voce['fatto' + l]) : [];
+  return voce ? LETTERE_CONS.filter(l => voce[l] && !voce['fatto' + l]) : [];
 }
-const NOMI_LETTERE_CONSEGNA = { V:'visita', E:'esami ematochimici', S:'esame strumentale', C:'esame colturale' };
+const NOMI_LETTERE_CONSEGNA = { V:'visita', E:'esami ematochimici', S:'esame strumentale', C:'esame colturale', B:'bilancio idrico' };
 
 // divide il testo incollato in blocchi, uno per ciascun "Letto X.X" trovato
 // (dall'inizio di quel marcatore fino al prossimo, o alla fine del testo),
@@ -13099,7 +13110,9 @@ function classificaConsegna(testo){
     // cominciano allo stesso modo (emodinamica, emorragia, emotrasfusione,
     // emoglobina, emocromo, urologo/urologica...)
     // anche dentro la parola: urinocoltura, coprocoltura, emocoltura… (non "ascoltare")
-    C: categoriaValidaOggi(togliCondizionali(testo), '\\bemo(?:c(?!romo)\\w*)?\\b|\\buro(?:c\\w*)?\\b|\\bantibiogramma\\w*|\\batb\\b|\\bcolt\\w*|\\b\\w+coltur\\w*')
+    C: categoriaValidaOggi(togliCondizionali(testo), '\\bemo(?:c(?!romo)\\w*)?\\b|\\buro(?:c\\w*)?\\b|\\bantibiogramma\\w*|\\batb\\b|\\bcolt\\w*|\\b\\w+coltur\\w*'),
+    // B: bilanci ("vedi bilancio", "vedi bilanci idrici", "bilancio idrico")
+    B: /\bbilanc\w*/i.test(togliCondizionali(testo))
   };
 }
 
@@ -13189,13 +13202,13 @@ function analizzaConsegne(){
     // (i critici però restano in elenco anche senza nulla da fare oggi:
     // nel weekend servono tutti sotto gli occhi)
     if(!haQualcosaDaSegnalareOggi(testoConsegna)){
-      if(critici[nomeLetto] || dimOggi) nuovoElenco[nomeLetto] = { V:false, E:false, S:false, C:false, fattoV:false, fattoE:false, fattoS:false, fattoC:false, testo:testoConsegna, dimOggi };
+      if(critici[nomeLetto] || dimOggi) nuovoElenco[nomeLetto] = { V:false, E:false, S:false, C:false, B:false, fattoV:false, fattoE:false, fattoS:false, fattoC:false, fattoB:false, testo:testoConsegna, dimOggi };
       return;
     }
     const classi = classificaConsegna(testoConsegna);
     nuovoElenco[nomeLetto] = {
-      V: classi.V, E: classi.E, S: classi.S, C: classi.C,
-      fattoV: false, fattoE: false, fattoS: false, fattoC: false,
+      V: classi.V, E: classi.E, S: classi.S, C: classi.C, B: classi.B,
+      fattoV: false, fattoE: false, fattoS: false, fattoC: false, fattoB: false,
       testo: testoConsegna, dimOggi
     };
   });
@@ -13257,7 +13270,7 @@ function renderConsegneLista(){
 
     const toggles = document.createElement('div');
     toggles.style.cssText = 'display:flex; gap:6px; flex-shrink:0;';
-    ['V','E','S','C'].forEach(lettera => {
+    LETTERE_CONS.forEach(lettera => {
       if(!voce[lettera]) return;
       const fatto = voce['fatto' + lettera];
       const btn = document.createElement('div');
@@ -15171,7 +15184,7 @@ function tileLettoSolaLettura(id, p, consegne, critici){
   const consegnaLetto = consegne[p.name];
   if(consegnaLetto){
     tile.classList.add('ha-consegne');
-    ['V','E','S','C'].filter(l => consegnaLetto[l] && !consegnaLetto['fatto' + l]).forEach(l => {
+    LETTERE_CONS.filter(l => consegnaLetto[l] && !consegnaLetto['fatto' + l]).forEach(l => {
       const b = document.createElement('div');
       b.className = `bed-tile-consegna-badge ${l.toLowerCase()}`; b.textContent = l;
       tile.appendChild(b);
@@ -23730,7 +23743,7 @@ function editorLettereSvuota(){
        il viola resta solo ai critici */
     --m-l-base:#edf1f5; --m-l-visto:#9fd6cc; --m-l-recente:#bcd6f2; --m-l-vecchio:#d5dce5; --m-l-dacop:#f2b089; --m-l-cop:#a8d9cb; --m-l-critico:#e2d6f6;
     --m-home-a:#bcd2e8; --m-home-b:#f5cab0; --m-home-c:#cfe6df; --m-home-d:#e2d9f3; --m-home-e:#f3e2b0; --m-home-f:#e9edf2; --m-home-g:#f2cfd8; --m-home-sub:#3a4452;
-    --m-p-e:#c0504a; --m-p-d:#3574bb; --m-p-v:#dba94a; --m-p-es:#b18cf0; --m-p-s:#3fb8c9; --m-p-c:#e08cc0;
+    --m-p-e:#c0504a; --m-p-d:#3574bb; --m-p-v:#dba94a; --m-p-es:#b18cf0; --m-p-s:#3fb8c9; --m-p-c:#e08cc0; --m-p-b:#7bc47f;
     --m-atb0:#0e7571; --m-atb1:#e08a1e; --m-atb2:#d9534f;
     --m-sans:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --m-scheda:'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -23864,7 +23877,7 @@ function editorLettereSvuota(){
   .m-pallini.m-alto .m-pal{ width:16px; height:16px; font-size:9px; color:#1b2433; }
   .m-pal.e{ background:var(--m-p-e); } .m-pal.d{ background:var(--m-p-d); }
   .m-pal.arancione{ background:#e0a03a; } .m-pal.blu{ background:#4a90d9; } .m-pal.rosso{ background:#d9534f; } .m-pal.verde{ background:#3cb464; }
-  .m-pal.v{ background:var(--m-p-v); } .m-pal.es{ background:var(--m-p-es); } .m-pal.s{ background:var(--m-p-s); } .m-pal.c{ background:var(--m-p-c); }
+  .m-pal.v{ background:var(--m-p-v); } .m-pal.es{ background:var(--m-p-es); } .m-pal.s{ background:var(--m-p-s); } .m-pal.c{ background:var(--m-p-c); } .m-pal.b{ background:var(--m-p-b); }
   .m-spunta{ position:absolute; top:5px; right:5px; width:18px; height:18px; border-radius:50%; background:var(--m-teal); color:#fff; display:grid; place-items:center; box-shadow:0 0 0 1.5px var(--m-bg); }
   .m-spunta svg{ width:11px; height:11px; }
 
@@ -24525,7 +24538,7 @@ function editorLettereSvuota(){
   .m-gu-card .m-gu-giro{ display:block; width:100%; min-height:0; margin-top:12px; padding:12px 0 0; border:0; border-top:1px solid rgba(255,255,255,.22); border-radius:0; background:none !important; box-shadow:none; color:#fff; text-align:left; }
   .m-gu-card .m-gu-giro :is(.m-sh, .m-rh-tondo){ display:none; }
   .m-gu-card .m-gu-giro .m-sn{ padding-top:0; font-size:22px; font-weight:700; }
-  .m-gu-card .m-gu-giro .m-sn small{ font-size:13px; }
+  .m-gu-card .m-gu-giro .m-sn small{ font-size:13px; color:rgba(255,255,255,.85) !important; }
   .m-gu-card .m-gu-giro .m-inizia{ display:inline-flex; align-items:center; gap:3px; font-size:22px; font-weight:700; }
   .m-gu-card .m-gu-giro .m-inizia svg{ width:20px; height:20px; stroke-width:2.6; color:#fff; opacity:1; }
   .m-gu-card .m-gu-giro .m-ss{ display:block; font-size:13px; color:rgba(255,255,255,.8); margin-top:2px; }
@@ -24969,7 +24982,7 @@ function editorLettereSvuota(){
   .m-we-ch:active{ transform:scale(.95); }
   .m-we-l{ display:grid; place-items:center; width:26px; height:26px; border-radius:50%; font-size:12px; font-weight:800; color:#1b2433; flex:none; }
   .m-we-l svg{ width:14px; height:14px; }
-  .m-we-v{ background:var(--m-p-v); } .m-we-e{ background:var(--m-p-es); } .m-we-s{ background:var(--m-p-s); } .m-we-c{ background:var(--m-p-c); }
+  .m-we-v{ background:var(--m-p-v); } .m-we-e{ background:var(--m-p-es); } .m-we-s{ background:var(--m-p-s); } .m-we-c{ background:var(--m-p-c); } .m-we-b{ background:var(--m-p-b); }
   .m-we-ch.m-fatta{ background:var(--m-teal-box); color:var(--m-teal); }
   .m-we-ch.m-fatta .m-we-l{ background:var(--m-teal); color:#fff; }
   .m-we-ch.m-appena .m-we-l{ animation:m-pop .5s var(--m-molla); }
@@ -26088,7 +26101,9 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .mpd-testo{ margin-top:26px; font-size:18px; line-height:1.65; letter-spacing:-.005em; max-width:68ch; -webkit-user-select:text; user-select:text; }
   .mpd-lbl + .mpd-testo{ margin-top:0; }
   .mpd-muto{ color:var(--mp-muto); }
-  .mpd-letti{ display:flex; flex-wrap:wrap; gap:10px; }
+  .mpd-letti{ display:flex; flex-wrap:wrap; gap:10px; padding-top:4px; }
+  .mpd-letti .mp-tessera{ position:relative; }
+  .mpd-letti .mpd-t-iso{ position:absolute; top:-6px; right:-6px; margin:0; font-style:normal; }
   .mpd-letti .mp-tessera{ width:64px; height:64px; border:0; color:var(--mp-ink); font:inherit; font-size:17px; font-weight:600; cursor:pointer; transition:transform .12s var(--mp-molla); }
   .mpd-letti .mp-tessera.mp-t-critico{ color:var(--mp-l-crit-ink); }
   .mpd-letti .mp-tessera:hover{ transform:translateY(-2px); }
@@ -26868,7 +26883,7 @@ function infoLetto(nome){
     giorniVisita: occupato ? giorniDiDifferenza(ultimaVisita(p)) : null,
     copiato: !!(p && p.refertoCopiato && isOggi(p.refertoCopiatoIl)),
     pall, iso,
-    consegne: cons ? ['V','E','S','C'].filter(l => cons[l] && !cons['fatto' + l]) : null,
+    consegne: cons ? LETTERE_CONS.filter(l => cons[l] && !cons['fatto' + l]) : null,
     critico: !!loadCritici()[nome]
   };
 }
@@ -26906,7 +26921,7 @@ function htmlLegenda(){
   const b = (cl, l, t) => `<li><i class="m-pal ${cl}">${l}</i>${t}</li>`;
   return `<ul>${v('', 'Da vedere oggi: apre i tag')}${v('m-oggi-l', 'Visto oggi, diario da copiare: apre il diario')}${v('m-copiato', 'Diario copiato')}<li><span class="m-leg-gg">ieri</span>Giorni dall'ultima visita (fino a 3)</li>
     ${v('m-consegnato', 'Con consegne')}${v('m-critico', 'Critico')}${v('m-dimesso', 'Dimesso oggi')}${v('m-vuoto', 'Segnato vuoto (tenendo premuto)')}${b('e', 'E', 'Esami di controllo domani')}${b('d', 'D', 'Dimissione oggi o domani')}${b('arancione', 'i', 'Isolamento: il colore indica il germe')}
-    <li><span class="m-leg-cons"><i class="m-pal v">V</i><i class="m-pal es">E</i><i class="m-pal s">S</i><i class="m-pal c">C</i></span>Consegne ancora da fare</li></ul>`;
+    <li><span class="m-leg-cons"><i class="m-pal v">V</i><i class="m-pal es">E</i><i class="m-pal s">S</i><i class="m-pal c">C</i><i class="m-pal b">B</i></span>Consegne ancora da fare</li></ul>`;
 }
 function htmlPallini(i){
   const basso = palliniBasso(i);
@@ -27320,7 +27335,7 @@ function bloccoFare(copiati, soloSettore, senzaConsegne){
     // nel weekend e nei festivi: le consegne del giorno, da incollare e poi da fare
     // (di tutto il reparto, non del solo settore: di guardia si vedono tutti)
     const cw = loadConsegne(); let n = 0, tot = 0;
-    Object.entries(cw).forEach(([nome, v]) => { ['V','E','S','C'].forEach(l => { if(v && v[l]){ tot++; if(!v['fatto' + l]) n++; } }); });
+    Object.entries(cw).forEach(([nome, v]) => { LETTERE_CONS.forEach(l => { if(v && v[l]){ tot++; if(!v['fatto' + l]) n++; } }); });
     const vuote = !Object.keys(cw).length;
     righe.push({ k:'cons', fatta:!vuote && !n, attr:'data-m="pagina" data-p="consegne"', ic:ICON.consegne, nome:'Consegne WE',
       dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? contoBreveConsegne(contaConsegneDaFare(cw)) : '' });
@@ -27933,6 +27948,8 @@ function guDett(box){
 }
 // i letti da vedere secondo le consegne (lettere ancora da fare, o critici),
 // per settore: ogni tessera apre il letto; sotto il numero le lettere
+// la "i" dell'isolamento in alto a destra sulle tessere della home (colore come sui letti)
+function isoTessera(n){ const iso = infoLetto(n).iso; return iso ? `<i class="m-pal ${iso} mpd-t-iso" title="Isolamento">i</i>` : ''; }
 function htmlRepartoGuardia(){
   const cw = loadConsegne(), crit = loadCritici();
   const allegate = Object.keys(cw).length > 0;
@@ -27940,17 +27957,17 @@ function htmlRepartoGuardia(){
     if(!eFestivo(new Date())) return '';
     return `<p class="m-lbl m-gu-tit">Reparto</p><div class="m-gu-lista"><button class="m-gu-r m-gu-agg" data-m="pagina" data-p="consegne"><span class="m-gu-t">Allega le consegne del weekend</span><span class="m-gu-ic">${ICON.piu}</span></button></div>`;
   }
-  const daFare = n => { const v = cw[n]; return ['V','E','S','C'].filter(l => v && v[l] && !v['fatto' + l]); };
+  const daFare = n => { const v = cw[n]; return LETTERE_CONS.filter(l => v && v[l] && !v['fatto' + l]); };
   // anche i dimessi di oggi (dalle consegne o dal diario), a righe azzurre come nei giorni feriali
   let tot = 0, nDim = 0;
   const sezioni = settori().map(s => {
-    const letti = mpNomi(s).filter(([n, , ap]) => !ap && ((cw[n] && (daFare(n).length || crit[n])) || infoLetto(n).pall.dimOggi));
+    const letti = mpNomi(s).filter(([n, , ap]) => !ap && ((cw[n] && (daFare(n).length || crit[n])) || infoLetto(n).pall.dimOggi || infoLetto(n).iso));
     if(!letti.length) return '';
     return `<div class="mpd-gu-sett"><p class="mpd-gu-sett-t">${esc(/^settore/i.test(s) ? s : 'Settore ' + s)}</p><div class="mpd-letti">${letti.map(([n, et]) => {
       const dim = infoLetto(n).pall.dimOggi, f = daFare(n);
       if(f.length || crit[n]) tot++;
       if(dim) nDim++;
-      return `<button class="mp-tessera mpd-gu-t${crit[n] ? ' mp-t-critico' : ''}${f.includes('V') ? ' mpd-gu-v' : ''}${dim ? ' mpd-gu-dim' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}${crit[n] ? ', critico' : ''}${dim ? ', dimesso oggi' : ''}">${esc(et)}<small>${[...f, crit[n] && !f.length && 'crit', dim && 'dim'].filter(Boolean).join(' ')}</small></button>`; }).join('')}</div></div>`;
+      return `<button class="mp-tessera mpd-gu-t${crit[n] ? ' mp-t-critico' : ''}${f.includes('V') ? ' mpd-gu-v' : ''}${dim ? ' mpd-gu-dim' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}${crit[n] ? ', critico' : ''}${dim ? ', dimesso oggi' : ''}${infoLetto(n).iso ? ', isolato' : ''}">${esc(et)}<small>${[...f, crit[n] && !f.length && 'crit', dim && 'dim'].filter(Boolean).join(' ')}</small>${isoTessera(n)}</button>`; }).join('')}</div></div>`;
   }).join('');
   const conto = [testoContoConsegne(contaConsegneDaFare(cw)), nDim && `${nDim} ${nDim === 1 ? 'dimesso' : 'dimessi'} oggi`].filter(Boolean).join(' · ');
   return `<p class="m-lbl m-gu-tit">Reparto · da vedere${tot ? `<span class="m-gu-n">${tot}</span>` : ''}</p>
@@ -27966,7 +27983,7 @@ function vHome(){
   if(!MP_PC.matches) mpUndock();
   const { visti, copiati, copiatiCons, ricDa, ricCop } = contiHome();
   const festivo = eFestivo(new Date());
-  const consegnati = Object.values(loadConsegne()).filter(c => c && ['V','E','S','C'].some(l => c[l] && !c['fatto' + l])).length;
+  const consegnati = Object.values(loadConsegne()).filter(c => c && LETTERE_CONS.some(l => c[l] && !c['fatto' + l])).length;
   let ric = []; try{ ric = loadRicoveri(); } catch(e){}
   const ricOggi = ric.filter(r => isOggi(r.creatoIl)).length;
   let dim = []; try{ dim = calcolaCalendarioDimissioni(); } catch(e){}
@@ -30174,7 +30191,8 @@ const WE_LETTERE = [
   ['V', 'Visitare', 'visita, visitare, rivalutare, controllo clinico, ob. addome/torace'],
   ['E', 'Esami', 'EE, EEC, EGA, PCR'],
   ['S', 'Strumentali', 'RX, TC, ecografia, RMN'],
-  ['C', 'Colturali', 'emo, uro, colturali, antibiogramma, ATB']
+  ['C', 'Colturali', 'emo, uro, colturali, antibiogramma, ATB'],
+  ['B', 'Bilanci', 'bilancio idrico, vedi bilanci']
 ];
 const weVista = document.getElementById('consegne-view');
 let weAperto = false, weAppena = null, weArmato = null;
@@ -30718,7 +30736,7 @@ function mpPassi(){
     // i ricoveri non passano dalle consegne
   } else if(eFestivo(new Date())){
     const cw = loadConsegne(); let n = 0;
-    Object.entries(cw).forEach(([nome, v]) => { ['V','E','S','C'].forEach(l => { if(v && v[l] && !v['fatto' + l]) n++; }); });
+    Object.entries(cw).forEach(([nome, v]) => { LETTERE_CONS.forEach(l => { if(v && v[l] && !v['fatto' + l]) n++; }); });
     if(Object.keys(cw).length && !n) fattiAltri.push({ k:'f-consw', fattoOk:true, ico:ICON.consegne, titolo:'Consegne del weekend', sotto:'Tutte fatte', azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
     if(!Object.keys(cw).length) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:'Ancora da allegare', azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
     else if(n) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:testoContoConsegne(contaConsegneDaFare(cw)), azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
@@ -31083,7 +31101,7 @@ function mpDett(){
       if(visti.has(n)) return false; visti.add(n);
       const i = infoLetto(n); return !i.vistoOggi && (ap || i.occupato || !vu[n]);
     });
-    corpo = `<p class="mpd-lbl">Ancora da vedere: sul telefono, dal Reparto. Oppure da qui</p><div class="mpd-letti">${letti.map(([s, n, et]) => `<button class="mp-tessera${infoLetto(n).critico ? ' mp-t-critico' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}">${esc(et)}</button>`).join('')}</div>`;
+    corpo = `<p class="mpd-lbl">Ancora da vedere: sul telefono, dal Reparto. Oppure da qui</p><div class="mpd-letti">${letti.map(([s, n, et]) => `<button class="mp-tessera${infoLetto(n).critico ? ' mp-t-critico' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}${infoLetto(n).iso ? ', isolato' : ''}">${esc(et)}${isoTessera(n)}</button>`).join('')}</div>`;
   }
   // niente da mostrare (consegne, lettere, post-degenze…): al posto del
   // bianco un'immaginetta come l'icona dell'app, quattro tessere con la
