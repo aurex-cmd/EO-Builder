@@ -12629,6 +12629,12 @@ function isolamentoPerLetto(nomeLetto, isoScheda){
 function testoContoConsegne(c){
   return [c.V && `${c.V} da visitare`, c.E && `${c.E} ${c.E === 1 ? 'esame' : 'esami'}`, c.S && `${c.S} ${c.S === 1 ? 'strumentale' : 'strumentali'}`, c.C && `${c.C} ${c.C === 1 ? 'coltura' : 'colture'}`].filter(Boolean).join(' · ');
 }
+// nella pillola di «Da fare oggi» solo quelli da visitare (il resto è nelle
+// consegne); se non c'è nessuno da visitare, il primo tipo che resta
+function contoBreveConsegne(c){
+  const t = testoContoConsegne(c.V ? { V:c.V } : c);
+  return t.split(' · ')[0];
+}
 function contaConsegneDaFare(cw, filtro){
   const c = { V:0, E:0, S:0, C:0 };
   Object.entries(cw).forEach(([nome, v]) => { if(v && typeof v === 'object' && (!filtro || filtro(nome))) ['V','E','S','C'].forEach(l => { if(v[l] && !v['fatto' + l]) c[l]++; }); });
@@ -27317,7 +27323,7 @@ function bloccoFare(copiati, soloSettore, senzaConsegne){
     Object.entries(cw).forEach(([nome, v]) => { ['V','E','S','C'].forEach(l => { if(v && v[l]){ tot++; if(!v['fatto' + l]) n++; } }); });
     const vuote = !Object.keys(cw).length;
     righe.push({ k:'cons', fatta:!vuote && !n, attr:'data-m="pagina" data-p="consegne"', ic:ICON.consegne, nome:'Consegne WE',
-      dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? testoContoConsegne(contaConsegneDaFare(cw)) : '' });
+      dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? contoBreveConsegne(contaConsegneDaFare(cw)) : '' });
   } else if(copiati || lettere[kCons]){
     righe.push({ k:kCons, segna:true, fatta:!!lettere[kCons], attr:'data-m="aggcons"', ic:ICON.consegne, nome:'Aggiorna consegne',
       dato:lettere[kCons] ? 'aggiornate' : 'diari di oggi', etich:'Consegne aggiornate' });
