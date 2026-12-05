@@ -12316,7 +12316,21 @@ function dateDimissionePaziente(p, id, extra){
 // E = esami domani, D = dimissione oggi (con le bande blu) o domani. Il
 // letto del dimesso oggi si svuota da solo il giorno dopo (pulisciSchedeDimessi)
 function pallinidataLetto(p, id, extra){
-  return { esamiDomani: haEsamiDomani(extra), dimOggi: haDimissioneOggi(extra), dimDomani: haDimissioneDomani(extra) };
+  const dimOggi = haDimissioneOggi(extra) || dimessoOggiDalleConsegne(p && p.name);
+  return { esamiDomani: haEsamiDomani(extra), dimOggi, dimDomani: !dimOggi && haDimissioneDomani(extra) };
+}
+// DIMESSO OGGI DALLE CONSEGNE (di guardia, nel weekend): "Consegne: oggi
+// dimesso", "dimessa oggi", "dimesso sabato 5/12" letto il sabato 5/12 —
+// il letto si vede come quello di un dimesso oggi nei giorni feriali
+function dimissioneOggiDaConsegna(testo){
+  if(!testo) return false;
+  const oggi = oggiRiferimento().getTime();
+  try{ return estraiDimissioniProgrammate(testo).some(d => d.getTime() === oggi); } catch(e){ return false; }
+}
+function dimessoOggiDalleConsegne(nome){
+  if(!nome) return false;
+  const c = loadConsegne()[nome];
+  return !!(c && c.dimOggi);
 }
 
 // la prossima data (oggi compreso) che cade in quel giorno della settimana
@@ -12441,7 +12455,14 @@ function calcolaCalendarioDimissioni(){
     if(!schedaHaDati(p.state) || !p.savedAt) return;
     if(ultimoSavedAt === null || p.savedAt > ultimoSavedAt) ultimoSavedAt = p.savedAt;
   });
-  if(ultimoSavedAt === null) return [];
+  // dimessi oggi secondo le consegne (di guardia): anche nel calendario
+  const dalleConsegne = () => {
+    const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+    return Object.entries(loadConsegne()).filter(([, c]) => c && c.dimOggi).map(([nome]) => {
+      const e = Object.entries(patients).find(([, p]) => p.name === nome); return e ? { id: e[0], nome, data: new Date(oggi) } : null;
+    }).filter(Boolean);
+  };
+  if(ultimoSavedAt === null) return dalleConsegne();
   // i diari degli ultimi giorni, non solo dell'ultimo: prima, scritto il
   // primo diario della mattina, sparivano dal calendario le dimissioni
   // scritte ieri negli altri (fino a 4 giorni: c'entra il weekend)
@@ -12458,6 +12479,7 @@ function calcolaCalendarioDimissioni(){
     });
   });
 
+  dalleConsegne().forEach(r => { if(!risultati.some(x => x.nome === r.nome && x.data.getTime() === r.data.getTime())) risultati.push(r); });
   // stesso giorno: in ordine di letto per numero (8.1, 8.2, 12.2), anche
   // i letti fuori dalla mappa del reparto
   risultati.sort((a, b) => (a.data - b.data) || confrontaNomiLetto(a.nome, b.nome));
@@ -13113,6 +13135,26 @@ function estraiConsegnePerLettoReparto(testoCompleto, rep){
   return risultato;
 }
 
+// stanze singole: le consegne scrivono "Letto 8", la mappa ha "8.1" (o il
+// contrario, "22.1" e "22"): stesso letto, il nome diventa quello della mappa
+function nomiComeInMappa(perLetto){
+  const inMappa = new Set();
+  Object.values(getWardMap()).forEach(l => (l || []).forEach(n => inMappa.add(bedName(n))));
+  const out = {};
+  Object.entries(perLetto || {}).forEach(([k, v]) => {
+    let n = k;
+    if(!inMappa.has(k)){
+      const m = /^(.*?)(\d+)(?:\.1)?$/.exec(k);
+      if(m){
+        const uno = m[1] + m[2] + '.1', solo = m[1] + m[2];
+        if(inMappa.has(uno) && !inMappa.has(m[1] + m[2] + '.2')) n = uno;
+        else if(inMappa.has(solo)) n = solo;
+      }
+    }
+    out[n] = out[n] && n !== k ? out[n] : v;
+  });
+  return out;
+}
 function analizzaConsegne(){
   const testo = document.getElementById('consegne-testo-incollato').value;
   if(!testo.trim()){ showToast('Incolla prima il testo delle consegne'); return; }
@@ -13121,7 +13163,7 @@ function analizzaConsegne(){
   // consegne del proprio reparto
   const selRep = document.getElementById('consegne-reparto');
   const rep = (selRep && selRep.value) || 'geriatria';
-  const perLetto = rep === 'geriatria' ? estraiConsegnePerLetto(testo) : estraiConsegnePerLettoReparto(testo, rep);
+  const perLetto = nomiComeInMappa(rep === 'geriatria' ? estraiConsegnePerLetto(testo) : estraiConsegnePerLettoReparto(testo, rep));
   const nuovoElenco = {};
   const esistenti = loadConsegne();
   Object.keys(esistenti).forEach(k => {
@@ -13134,26 +13176,27 @@ function analizzaConsegne(){
   Object.keys(perLetto).forEach(nomeLetto => {
     const testoConsegna = perLetto[nomeLetto];
     if(eCritico(testoConsegna)) critici[nomeLetto] = testoConsegna;
+    const dimOggi = dimissioneOggiDaConsegna(testoConsegna);
     // niente da segnalare oggi: consegna vuota, "su chiamata" senz'altro,
     // o tutto riferito a un giorno diverso da oggi (es. "EE lunedì" letto
     // di martedì) — vedi haQualcosaDaSegnalareOggi
     // (i critici però restano in elenco anche senza nulla da fare oggi:
     // nel weekend servono tutti sotto gli occhi)
     if(!haQualcosaDaSegnalareOggi(testoConsegna)){
-      if(critici[nomeLetto]) nuovoElenco[nomeLetto] = { V:false, E:false, S:false, C:false, fattoV:false, fattoE:false, fattoS:false, fattoC:false, testo:testoConsegna };
+      if(critici[nomeLetto] || dimOggi) nuovoElenco[nomeLetto] = { V:false, E:false, S:false, C:false, fattoV:false, fattoE:false, fattoS:false, fattoC:false, testo:testoConsegna, dimOggi };
       return;
     }
     const classi = classificaConsegna(testoConsegna);
     nuovoElenco[nomeLetto] = {
       V: classi.V, E: classi.E, S: classi.S, C: classi.C,
       fattoV: false, fattoE: false, fattoS: false, fattoC: false,
-      testo: testoConsegna
+      testo: testoConsegna, dimOggi
     };
   });
   // isolamenti scritti accanto al nome (per ora solo il formato di Geriatria)
   const isolamenti = {};
   Object.entries(loadIsolamentiConsegne()).forEach(([k, v]) => { if(repDi(k) !== rep) isolamenti[k] = v; });
-  if(rep === 'geriatria') Object.assign(isolamenti, estraiIsolamentiPerLetto(testo));
+  if(rep === 'geriatria') Object.assign(isolamenti, nomiComeInMappa(estraiIsolamentiPerLetto(testo)));
   saveConsegne(nuovoElenco, critici, isolamenti);
   renderConsegneLista();
   renderWardMap();
@@ -26267,6 +26310,12 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   .mpd-letti .mp-tessera.mpd-gu-t{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1.1; }
   .mpd-gu-t small{ font-size:10px; font-weight:700; letter-spacing:.08em; color:var(--m-muted); }
   .mpd-gu-t.mp-t-critico small{ color:var(--m-critico); }
+  /* da visitare: in verde pieno (i critici restano viola) */
+  .mpd-letti .mp-tessera.mpd-gu-v:not(.mp-t-critico){ background:color-mix(in srgb, var(--m-link) 14%, var(--m-carta, #fff)); border:2px solid var(--m-link); color:var(--m-link); }
+  .mpd-gu-v:not(.mp-t-critico) small{ color:var(--m-link); }
+  .mpd-letti .mp-tessera.mpd-gu-dim{ border-color:#4a90d9; }
+  .mpd-letti .mp-tessera.mpd-gu-dim:not(.mp-t-critico){ background-image:repeating-linear-gradient(135deg, rgba(74,144,217,.28) 0 3px, transparent 3px 9px); }
+  .mpd-gu-dim small{ color:#3a7cc4; }
   .pkd .mp-btn{ height:48px; border-radius:12px; font-size:16px; font-weight:600; }
   .pkd .mp-btn.mp-sec{ background:var(--m-sec); }
   .pkd .mpd-ill-fig > i, .pkd .mpd-ill-ico{ border-radius:14px; }
@@ -26592,6 +26641,8 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   /* la testata della visita al letto */
   html[data-pe][data-m-eo] .m-bar .m-bar-t.pe-bt{ opacity:1; transform:none; visibility:visible; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; font-family:var(--m-sans); }
   .pe-bt b{ max-width:100%; font-size:16px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pe-bt .pe-bt-pat{ max-width:100%; font-style:normal; font-size:12.5px; font-weight:500; color:var(--m-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:-1px; }
+  html[data-pe][data-m-eo]:has(.pe-bt-pat) #clinical-view{ padding-top:calc(82px + env(safe-area-inset-top,0px)); }
   .pe-bt small{ max-width:100%; display:flex; justify-content:center; gap:4px; overflow:hidden; }
   .pe-bt small i{ flex:none; font-style:normal; font-size:11.5px; font-weight:600; padding:1px 7px; border-radius:999px; background:var(--m-sec); color:var(--m-muted); white-space:nowrap; }
   .pe-bt small i.pe-bt-crit{ background:var(--m-l-critico); color:var(--m-critico); }
@@ -26800,7 +26851,7 @@ function infoLetto(nome){
   const p = e && e[1], id = e && e[0];
   const st = e ? statoScheda(id, p) : null;
   const extra = st ? (st.outputExtra || '') : '';
-  const pall = e ? pallinidataLetto(p, id, extra) : {};
+  const pall = e ? pallinidataLetto(p, id, extra) : { dimOggi: dimessoOggiDalleConsegne(nome) };
   const iso = coloreIsolamento(isolamentoPerLetto(nome, st ? st.isolamento : null));
   const cons = loadConsegne()[nome];
   return {
@@ -27261,11 +27312,12 @@ function bloccoFare(copiati, soloSettore, senzaConsegne){
     // i ricoveri non passano dalle consegne; di notte in guardia non servono
   } else if(eFestivo(new Date())){
     // nel weekend e nei festivi: le consegne del giorno, da incollare e poi da fare
+    // (di tutto il reparto, non del solo settore: di guardia si vedono tutti)
     const cw = loadConsegne(); let n = 0, tot = 0;
-    Object.entries(cw).forEach(([nome, v]) => { if(delSettore(nome)) ['V','E','S','C'].forEach(l => { if(v && v[l]){ tot++; if(!v['fatto' + l]) n++; } }); });
+    Object.entries(cw).forEach(([nome, v]) => { ['V','E','S','C'].forEach(l => { if(v && v[l]){ tot++; if(!v['fatto' + l]) n++; } }); });
     const vuote = !Object.keys(cw).length;
     righe.push({ k:'cons', fatta:!vuote && !n, attr:'data-m="pagina" data-p="consegne"', ic:ICON.consegne, nome:'Consegne WE',
-      dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? testoContoConsegne(contaConsegneDaFare(cw, delSettore)) : '' });
+      dato:vuote ? 'da allegare' : !n ? (tot ? 'fatte' : 'nessuna da fare') : '', conta:n ? testoContoConsegne(contaConsegneDaFare(cw)) : '' });
   } else if(copiati || lettere[kCons]){
     righe.push({ k:kCons, segna:true, fatta:!!lettere[kCons], attr:'data-m="aggcons"', ic:ICON.consegne, nome:'Aggiorna consegne',
       dato:lettere[kCons] ? 'aggiornate' : 'diari di oggi', etich:'Consegne aggiornate' });
@@ -27883,15 +27935,18 @@ function htmlRepartoGuardia(){
     return `<p class="m-lbl m-gu-tit">Reparto</p><div class="m-gu-lista"><button class="m-gu-r m-gu-agg" data-m="pagina" data-p="consegne"><span class="m-gu-t">Allega le consegne del weekend</span><span class="m-gu-ic">${ICON.piu}</span></button></div>`;
   }
   const daFare = n => { const v = cw[n]; return ['V','E','S','C'].filter(l => v && v[l] && !v['fatto' + l]); };
-  let tot = 0;
+  // anche i dimessi di oggi (dalle consegne o dal diario), a righe azzurre come nei giorni feriali
+  let tot = 0, nDim = 0;
   const sezioni = settori().map(s => {
-    const letti = mpNomi(s).filter(([n, , ap]) => !ap && cw[n] && (daFare(n).length || crit[n]));
+    const letti = mpNomi(s).filter(([n, , ap]) => !ap && ((cw[n] && (daFare(n).length || crit[n])) || infoLetto(n).pall.dimOggi));
     if(!letti.length) return '';
-    tot += letti.length;
-    return `<div class="mpd-gu-sett"><p class="mpd-gu-sett-t">${esc(/^settore/i.test(s) ? s : 'Settore ' + s)}</p><div class="mpd-letti">${letti.map(([n, et]) =>
-      `<button class="mp-tessera mpd-gu-t${crit[n] ? ' mp-t-critico' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}${crit[n] ? ', critico' : ''}">${esc(et)}<small>${daFare(n).join(' ') || 'crit'}</small></button>`).join('')}</div></div>`;
+    return `<div class="mpd-gu-sett"><p class="mpd-gu-sett-t">${esc(/^settore/i.test(s) ? s : 'Settore ' + s)}</p><div class="mpd-letti">${letti.map(([n, et]) => {
+      const dim = infoLetto(n).pall.dimOggi, f = daFare(n);
+      if(f.length || crit[n]) tot++;
+      if(dim) nDim++;
+      return `<button class="mp-tessera mpd-gu-t${crit[n] ? ' mp-t-critico' : ''}${f.includes('V') ? ' mpd-gu-v' : ''}${dim ? ' mpd-gu-dim' : ''}" data-mp="pc-letto" data-s="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}${crit[n] ? ', critico' : ''}${dim ? ', dimesso oggi' : ''}">${esc(et)}<small>${[...f, crit[n] && !f.length && 'crit', dim && 'dim'].filter(Boolean).join(' ')}</small></button>`; }).join('')}</div></div>`;
   }).join('');
-  const conto = testoContoConsegne(contaConsegneDaFare(cw));
+  const conto = [testoContoConsegne(contaConsegneDaFare(cw)), nDim && `${nDim} ${nDim === 1 ? 'dimesso' : 'dimessi'} oggi`].filter(Boolean).join(' · ');
   return `<p class="m-lbl m-gu-tit">Reparto · da vedere${tot ? `<span class="m-gu-n">${tot}</span>` : ''}</p>
     ${conto ? `<p class="mpd-gu-conto">${conto}</p>` : ''}
     <div class="mpd-gu-rep">${sezioni || '<p class="mpd-gu-conto">Nessuno da vedere secondo le consegne.</p>'}</div>`;
@@ -30657,10 +30712,10 @@ function mpPassi(){
     // i ricoveri non passano dalle consegne
   } else if(eFestivo(new Date())){
     const cw = loadConsegne(); let n = 0;
-    Object.entries(cw).forEach(([nome, v]) => { if(delSettore(nome)) ['V','E','S','C'].forEach(l => { if(v && v[l] && !v['fatto' + l]) n++; }); });
+    Object.entries(cw).forEach(([nome, v]) => { ['V','E','S','C'].forEach(l => { if(v && v[l] && !v['fatto' + l]) n++; }); });
     if(Object.keys(cw).length && !n) fattiAltri.push({ k:'f-consw', fattoOk:true, ico:ICON.consegne, titolo:'Consegne del weekend', sotto:'Tutte fatte', azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
     if(!Object.keys(cw).length) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:'Ancora da allegare', azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
-    else if(n) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:testoContoConsegne(contaConsegneDaFare(cw, delSettore)), azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
+    else if(n) resto.push({ k:'consw', ico:ICON.consegne, titolo:'Consegne del weekend', sotto:testoContoConsegne(contaConsegneDaFare(cw)), azione:'Apri le consegne', vai:() => vai('app', { pag:'consegne' }) });
   } else if((f.lettere || {})[kCons]){
     fattiAltri.push({ k:'f-' + kCons, fattoOk:true, ico:ICON.consegne, titolo:'Consegne aggiornate', sotto:'Dai diari di oggi', azione:'Apri le consegne', vai:() => vai('aggcons'),
       disfa:() => { const x = leggiFare(); if(x.lettere){ delete x.lettere[kCons]; scriviFare(x); } } });
@@ -31769,17 +31824,18 @@ function peOggiLetto(nome){
   const i = infoLetto(nome), v = [];
   if(i.critico) v.push(['crit', 'critico']);
   if(!i.occupato) return v;
+  if(i.iso){ let g = ''; try{ const st = statoScheda(i.id, i.p); g = ((isolamentoPerLetto(nome, st && st.isolamento) || {}).germe || '').trim(); } catch(e){} v.push(['iso', g || 'isolamento']); }
   try{ ((calcolaAiuti(i.p, i.id) || {}).atb || []).forEach(x => v.push([x.giorni >= 7 ? 'atb' : '', `${x.nome} ${numeroRomano(x.giorni)}`])); } catch(e){}
   if(i.pall.esamiDomani) v.push(['', 'esami domani']);
   if(i.pall.dimOggi || i.pall.dimDomani) v.push(['dim', `dimissione ${i.pall.dimOggi ? 'oggi' : 'domani'}`]);
-  if(i.iso){ let g = ''; try{ const st = statoScheda(i.id, i.p); g = ((isolamentoPerLetto(nome, st && st.isolamento) || {}).germe || '').trim(); } catch(e){} v.push(['iso', g || 'isolamento']); }
   return v;
 }
 function peBarraVisita(){
   const t = $m('#m-bar-t'); if(!t || !M.letto) return;
   const a = pePaziente(M.letto) || {}, breve = peLetto(M.letto), oggi = peOggiLetto(M.letto);
   t.classList.add('pe-bt');
-  t.innerHTML = `<b>${breve}${a.nome ? ` · ${esc(peNomeBello(a.nome))}` : ''}</b>${oggi.length ? `<small>${oggi.map(([c, x]) => `<i class="pe-bt-${c || 'n'}">${esc(x)}</i>`).join('')}</small>` : (a.patologia ? `<small><i class="pe-bt-n">${esc(a.patologia)}</i></small>` : '')}`;
+  // in alto: letto e nome, sotto per cosa è entrato, poi critico, isolamento e il resto di oggi
+  t.innerHTML = `<b>${breve}${a.nome ? ` · ${esc(peNomeBello(a.nome))}` : ''}</b>${a.patologia ? `<em class="pe-bt-pat">${esc(a.patologia)}</em>` : ''}${oggi.length ? `<small>${oggi.map(([c, x]) => `<i class="pe-bt-${c || 'n'}">${esc(x)}</i>`).join('')}</small>` : ''}`;
   // il riquadro Paziente: già compilato, i campi restano chiusi in una riga
   const cs = document.getElementById('card-sesso');
   if(cs) cs.classList.toggle('pe-ev-chiusa', !!a.nome);
