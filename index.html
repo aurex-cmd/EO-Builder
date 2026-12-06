@@ -24508,6 +24508,8 @@ function editorLettereSvuota(){
   .m-gu-passo button{ width:28px; height:28px; border:1px solid var(--m-line-forte); border-radius:7px; background:var(--m-carta); color:var(--m-ink); font:inherit; font-size:16px; line-height:1; cursor:pointer; padding:0; }
   .m-gu-passo b{ min-width:18px; text-align:center; font-size:15px; color:var(--m-ink); }
   .m-gu-nota{ margin:6px 2px 18px; font-size:12px; color:var(--m-muted); }
+  .m-gu-finito{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:6px 0 0; font-size:14px; color:var(--m-muted); }
+  .m-gu-finito button{ height:30px; padding:0 13px; border:1px solid var(--m-line-forte); border-radius:999px; background:none; font-family:inherit; font-size:13px; font-weight:600; color:var(--m-ink, inherit); cursor:pointer; }
   .m-h1 .m-gu-esci{ margin-left:12px; vertical-align:middle; height:30px; padding:0 13px; border:1px solid var(--m-line-forte); border-radius:999px; background:none; font-family:inherit; font-size:13px; font-weight:600; letter-spacing:0; color:var(--m-muted); cursor:pointer; }
   .m-in-guardia > .m-schede{ margin-top:4px; }
   /* TELEFONO IN GUARDIA: i letti liberi nella card principale della home
@@ -27462,15 +27464,72 @@ function nomeFesta(d){
 // "Notte di guardia", "Guardia weekend", "Guardia di Natale", "Guardia giorno"
 function titoloGuardia(){
   const d = new Date();
-  if(inOrarioGuardia(d)) return 'Notte di guardia';
+  if(notteDelTurno()) return 'Notte di guardia';
   if(eFestivo(d)){ const n = nomeFesta(d); return n ? (n === 'Patrono' ? 'Guardia del Patrono' : `Guardia di ${n}`) : 'Guardia weekend'; }
   return 'Guardia giorno';
 }
-const turnoOra = () => turnoGu(Date.now());
+// il turno appena finito resta il mio finché non lavoro nel nuovo: chi ha
+// fatto la guardia di giorno e alle 19:45 dà le consegne alla notte (o chi
+// smonta alle 8:15) continua a vedere i suoi letti, i ricoveri e le cose da
+// fare. Si passa al turno nuovo quando ci si scrive qualcosa, con "Passa
+// alla notte" (o "al giorno"), o da solo quando finisce anche quello
+const GU_TURNO_KEY = 'eo_minimal_guardia_turno_v1'; // { tenuto:'YYYY-MM-DD|G', dal, fino } il turno finito tenuto (dal…fino)
+const leggiTenuto = () => { try{ const c = JSON.parse(localStorage.getItem(GU_TURNO_KEY)); return c && typeof c === 'object' ? c : {}; } catch(e){ return {}; } };
+function inizioTurno(ts){
+  const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes();
+  const a = (gg, min) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + gg, 0, min).getTime();
+  return m < GU_FINE ? a(-1, GU_INIZIO) : m >= GU_INIZIO ? a(0, GU_INIZIO) : a(0, GU_FINE);
+}
+// c'è qualcosa della guardia scritto in quel turno? Non conta quello fatto
+// mentre si teneva il turno prima (era suo)
+function lavoratoNelTurno(t){
+  const c = leggiTenuto(), suo = ts => turnoGu(ts) === t && !(c.dal && ts >= c.dal && (!c.fino || ts < c.fino));
+  try{
+    const l = JSON.parse(localStorage.getItem(GU_LETTI_KEY) || 'null');
+    if(l && l.turno === t && (Object.keys(l.x || {}).length || Object.values(l.rep || {}).some(n => n && Object.values(n).some(Boolean)))) return true;
+    const a = JSON.parse(localStorage.getItem(GU_ARRIVI_KEY) || '{}') || {};
+    if(Object.values(a).some(v => v && suo(v.creato))) return true;
+    const f = JSON.parse(localStorage.getItem(GU_FARE_KEY) || '{}') || {};
+    if(Object.values(f).some(v => v && (suo(v.creato) || (v.fatto && suo(v.fatto))))) return true;
+  } catch(e){}
+  return false;
+}
+// il turno prima di quello dell'orologio, se è ancora il mio (altrimenti
+// ''): lo è se ci avevo lavorato e il turno nuovo l'ho trovato vuoto; da lì
+// resta mio (anche se segno o scrivo qualcosa) finché non passo al nuovo
+function turnoTenuto(){
+  const ora = Date.now(), corr = turnoGu(ora), prima = turnoGu(inizioTurno(ora) - 60000);
+  const c = leggiTenuto();
+  if(c.tenuto === prima) return c.fino ? '' : prima;
+  if(!lavoratoNelTurno(prima) || lavoratoNelTurno(corr)) return '';
+  try{ localStorage.setItem(GU_TURNO_KEY, JSON.stringify({ tenuto:prima, dal:inizioTurno(ora), fino:0 })); } catch(e){}
+  return prima;
+}
+// un momento (creato, fatto) è del turno che si guarda? Se si tiene il
+// turno finito, ci va anche quello che si fa dopo la fine (le consegne)
+function delTurnoMio(ts){
+  const t = turnoOra(), now = Date.now();
+  return turnoGu(ts) === t || (t !== turnoGu(now) && ts >= inizioTurno(now));
+}
+function lasciaTurno(){
+  const t = turnoTenuto(); if(!t) return;
+  try{ localStorage.setItem(GU_TURNO_KEY, JSON.stringify(Object.assign(leggiTenuto(), { tenuto:t, fino:Date.now() }))); } catch(e){}
+  vHome();
+}
+const turnoOra = () => turnoTenuto() || turnoGu(Date.now());
+// di notte o di giorno, secondo il turno che si sta guardando
+const notteDelTurno = () => turnoOra().endsWith('|N');
+// "Turno finito alle 19:45 · Passa alla notte", solo se si guarda il turno finito
+function rigaTurnoFinito(){
+  const t = turnoTenuto(); if(!t) return '';
+  const notte = t.endsWith('|N');
+  return `<p class="m-gu-finito">Turno finito alle ${notte ? '8:15' : '19:45'}<button data-m="gu-lascia">Passa ${notte ? 'al giorno' : 'alla notte'}</button></p>`;
+}
 function guardiaAttiva(){
   let m = null; try{ m = JSON.parse(localStorage.getItem(GU_MODO_KEY)); } catch(e){}
   if(m && m.turno === turnoOra()) return !!m.on;
   // da sola: di notte e, nei weekend e nei festivi, tutto il giorno
+  if(turnoTenuto()) return true;
   return inOrarioGuardia() || eFestivo(new Date());
 }
 // accesa o spenta a mano: vale per il turno in corso, poi torna l'orario
@@ -27599,7 +27658,7 @@ const GU_TIPI = {
 function vociGuardia(){
   const f = leggiGu(GU_FARE_KEY), ora = turnoOra();
   let tolte = false;
-  Object.keys(f).forEach(id => { const v = f[id]; if(!v || (v.fatto && turnoGu(v.fatto) !== ora)){ delete f[id]; tolte = true; } });
+  Object.keys(f).forEach(id => { const v = f[id]; if(!v || (v.fatto && !delTurnoMio(v.fatto))){ delete f[id]; tolte = true; } });
   if(tolte) scriviGu(GU_FARE_KEY, f);
   return Object.entries(f).map(([id, v]) => Object.assign({ id }, v))
     .sort((a, b) => (!!a.fatto - !!b.fatto) || (a.fatto ? b.fatto - a.fatto : a.creato - b.creato));
@@ -27629,7 +27688,7 @@ let guArrivoAperto = false, guArrivoBozza = { rep:'', tipo:'l', chi:'' };
 let guArrivoNota = null; // il ricovero dal PS di cui si stanno riscrivendo gli appunti
 function arriviGuardia(){
   const a = leggiGu(GU_ARRIVI_KEY), ora = turnoOra();
-  return Object.entries(a).filter(([, v]) => v && turnoGu(v.creato) === ora).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => x.creato - y.creato);
+  return Object.entries(a).filter(([, v]) => v && delTurnoMio(v.creato)).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => x.creato - y.creato);
 }
 function aggiungiArrivo(){
   const val = id => ($m('#' + id)?.value || '').trim();
@@ -27767,7 +27826,7 @@ function lettiLiberi(){
   // i ricoveri dal PS hanno la loro X (col colore di chi li vede): le schede
   // nate da loro non ne mettono un'altra
   const arrivi = new Map(arriviGuardia().map(v => ['a:' + v.id, v]));
-  const delTurno = new Map(ric.filter(r => r.creatoIl && turnoGu(r.creatoIl) === ora && !(r.daArrivo && arrivi.has('a:' + r.daArrivo))).map(r => [r.id, r]));
+  const delTurno = new Map(ric.filter(r => r.creatoIl && delTurnoMio(r.creatoIl) && !(r.daArrivo && arrivi.has('a:' + r.daArrivo))).map(r => [r.id, r]));
   let cambiato = false;
   Object.entries(st.x).forEach(([q, v]) => {
     if(v === 1) return;
@@ -27819,7 +27878,7 @@ function htmlGuardia(parte, giro){
   const quando = ts => new Date(ts).toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' });
   const riga = v => {
     const tp = GU_TIPI[v.tipo] || GU_TIPI.altro;
-    const prima = turnoGu(v.creato) !== ora;
+    const prima = !delTurnoMio(v.creato);
     return `<div class="m-gu-r${v.fatto ? ' m-gu-fatta' : ''}" data-tipo="${v.tipo}" data-id="${esc(v.id)}" data-gu="voce">
       <span class="m-gu-ic">${tp.ic}</span>
       <span class="m-gu-t">${v.letto ? `<b>${esc(v.letto)}</b> ` : ''}${esc(v.t).replace(/\//g, '/<wbr>')}<small>${v.fatto ? `${tp.fatto.replace(/^./, c => c.toUpperCase())} alle ${quando(v.fatto)}` : `${v.tipo === 'altro' ? '' : tp.da.replace(/^./, c => c.toUpperCase()) + ' · '}${prima ? 'dal turno prima · ' : ''}${quando(v.creato)}`}</small></span>
@@ -27943,8 +28002,8 @@ function aggiungiDaCampo(){
 function guDett(box){
   // di giorno (weekend, festivi, guardia di giorno) sopra le cose da fare
   // c'è anche il reparto: chi vedere secondo le consegne, settore per settore
-  const reparto = inOrarioGuardia(new Date()) ? '' : htmlRepartoGuardia();
-  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${titoloGuardia()}</h2><p>${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase())}</p></div><button class="mp-btn mp-sec" data-m="gu-off">Esci dalla guardia</button></div>${reparto}${htmlGuardia('dx')}`;
+  const reparto = notteDelTurno() ? '' : htmlRepartoGuardia();
+  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${titoloGuardia()}</h2><p>${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase())}</p></div><button class="mp-btn mp-sec" data-m="gu-off">Esci dalla guardia</button></div>${rigaTurnoFinito()}${reparto}${htmlGuardia('dx')}`;
 }
 // i letti da vedere secondo le consegne (lettere ancora da fare, o critici),
 // per settore: ogni tessera apre il letto; sotto il numero le lettere
@@ -28050,7 +28109,7 @@ function vHome(){
   // di notte niente giro: al posto del pulsante grande una riga "Reparto",
   // per aprire un letto quando serve; e niente consegne (il giro dei
   // consegnati si fa di giorno, nei weekend e nei festivi)
-  const notteGu = guardia && inOrarioGuardia();
+  const notteGu = guardia && notteDelTurno();
   const fare = bloccoFare(copiatiCons, false, notteGu);
   const elenco = (notteGu ? voce(festivo ? 'data-m="reparto-guardia"' : 'data-m="reparto"', ICON.steto, 'Reparto', 'settori e letti') : '')
     + (festivo && !notteGu && !fare.chiavi.has('cons') ? consegne : '')
@@ -28065,7 +28124,7 @@ function vHome(){
   $m('#m-vista').innerHTML = `
     <div class="m-home-su">
       <h1 class="m-h1 m-h1-home">${guardia ? `${titoloGuardia()}<button class="m-gu-esci" data-m="gu-off">Esci</button>` : esc(NOMI_REPARTO[getReparto()] || 'Reparto')}</h1>
-      <p class="m-sub">${guardia ? dataOggi.replace(/^./, c => c.toUpperCase()) : `Il giro di oggi · ${dataOggi}`}</p>
+      <p class="m-sub">${guardia ? dataOggi.replace(/^./, c => c.toUpperCase()) : `Il giro di oggi · ${dataOggi}`}</p>${guardia ? rigaTurnoFinito() : ''}
     </div>
     <div class="m-home-giu${guardia ? ' m-in-guardia' : ''}" id="m-home-giu">
       ${guardia ? htmlGuardia('card', guGiroUltimo = notteGu ? '' : reparto) + htmlGuardia('resto') : `<div class="m-schede m-schede-una">${reparto}</div>`}
@@ -29339,6 +29398,7 @@ document.getElementById('m-app').addEventListener('click', e => {
   else if(a === 'reparto-guardia') vai('visita', { zoom:false });
   else if(a === 'gu-on') impostaGuardia(true);
   else if(a === 'gu-off') impostaGuardia(false);
+  else if(a === 'gu-lascia') lasciaTurno();
   else if(a === 'gu-add') aggiungiDaCampo();
   else if(a === 'gu-ok'){ segnaVoceGuardia(el.dataset.id); ridisegnaGuardia(); }
   else if(a === 'gu-via'){ togliVoceGuardia(el.dataset.id); ridisegnaGuardia(); }
