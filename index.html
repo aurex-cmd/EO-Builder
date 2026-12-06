@@ -25597,9 +25597,14 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
     .ric-blocco.ric-fuori, .ric-blocco.ric-consegna, .ric-voce{ background:var(--m-riq); border:0; border-radius:18px; box-shadow:var(--m-riq-ombra); }
     .ric-blocco.ric-fuori, .ric-blocco.ric-consegna{ padding:16px; }
     .ric-fuori :is(input, select, textarea), .ric-fuori .chip:not(.active){ background:var(--m-box); border-color:transparent; }
-    .ric-blocco.ric-doc{ background:none; border:0; box-shadow:none; padding:0; }
+    /* il collante a sinistra: la riga oro tiene insieme le voci del ricovero
+       (teal quando sono tutte copiate) */
+    .ric-blocco.ric-doc{ background:none; border:0; box-shadow:none; padding:0 0 0 12px; position:relative; }
+    .ric-blocco.ric-doc::before{ content:""; position:absolute; left:0; top:4px; bottom:4px; width:3px; border-radius:2px; background:var(--folder); transition:background .4s; }
+    .ric-blocco.ric-doc.tutto-copiato::before{ background:var(--m-teal); }
+    .ric-doc .ric-blocco-etichetta > span:first-child{ color:var(--folder); }
     .ric-doc .ric-blocco-etichetta{ padding:6px 4px 10px; }
-    .ric-blocco-etichetta > span:first-child{ color:var(--m-muted); }
+    .ric-blocco:not(.ric-doc) .ric-blocco-etichetta > span:first-child{ color:var(--m-muted); }
     .ric-voce, .ric-blocco-etichetta + .ric-voce{ border-top:0; padding:14px 14px 15px; margin-bottom:10px; }
     .ric-voce:last-child{ margin-bottom:0; }
     .ric-voce.copiato{ box-shadow:0 0 0 1.5px var(--m-teal), var(--m-riq-ombra); }
