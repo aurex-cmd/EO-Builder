@@ -24469,6 +24469,12 @@ function editorLettereSvuota(){
   /* nella colonna stretta del PC: a destra, prima del numero dei liberi */
   .pkd .m-gu-app, .pkd .m-gu-app.m-gu-app-c{ position:static; transform:none; flex:none; margin-left:auto; padding-left:8px; }
   .m-gu-q{ position:relative; width:26px; height:26px; padding:0; border:2px solid color-mix(in srgb, var(--m-ink) 45%, transparent); border-radius:6px; background:var(--m-carta); cursor:pointer; }
+  .m-gu-grp{ display:inline-flex; align-items:center; gap:5px; }
+  .m-gu-qcov{ display:inline-flex; gap:5px; margin-left:4px; }
+  .m-gu-qcov .m-gu-q{ margin-right:8px; }
+  .m-gu-q .m-gu-cov{ position:absolute; top:-7px; left:calc(100% + 1px); font-size:11px; font-weight:800; line-height:1; color:var(--m-ink); pointer-events:none; }
+  .m-gu-card .m-gu-q .m-gu-cov{ color:#fff; }
+  .pkd .pkd-gu-sx .m-gu-q .m-gu-cov{ top:-8px; }
   .m-gu-q.m-gu-x{ border-color:var(--m-notte); background:var(--m-notte-box); }
   .m-gu-q.m-gu-x::before, .m-gu-q.m-gu-x::after{ content:""; position:absolute; left:50%; top:50%; width:15px; height:2px; border-radius:1px; background:var(--m-notte); transform:translate(-50%, -50%) rotate(45deg); }
   .m-gu-q.m-gu-x::after{ transform:translate(-50%, -50%) rotate(-45deg); }
@@ -24508,6 +24514,8 @@ function editorLettereSvuota(){
   .m-gu-passo button{ width:28px; height:28px; border:1px solid var(--m-line-forte); border-radius:7px; background:var(--m-carta); color:var(--m-ink); font:inherit; font-size:16px; line-height:1; cursor:pointer; padding:0; }
   .m-gu-passo b{ min-width:18px; text-align:center; font-size:15px; color:var(--m-ink); }
   .m-gu-nota{ margin:6px 2px 18px; font-size:12px; color:var(--m-muted); }
+  .m-gu-finito{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:6px 0 0; font-size:14px; color:var(--m-muted); }
+  .m-gu-finito button{ height:30px; padding:0 13px; border:1px solid var(--m-line-forte); border-radius:999px; background:none; font-family:inherit; font-size:13px; font-weight:600; color:var(--m-ink, inherit); cursor:pointer; }
   .m-h1 .m-gu-esci{ margin-left:12px; vertical-align:middle; height:30px; padding:0 13px; border:1px solid var(--m-line-forte); border-radius:999px; background:none; font-family:inherit; font-size:13px; font-weight:600; letter-spacing:0; color:var(--m-muted); cursor:pointer; }
   .m-in-guardia > .m-schede{ margin-top:4px; }
   /* TELEFONO IN GUARDIA: i letti liberi nella card principale della home
@@ -27427,8 +27435,11 @@ const GU_FARE_KEY = 'eo_minimal_guardia_fare_v1';   // { id: { t, letto, tipo, c
 const GU_LETTI_KEY = 'eo_minimal_letti_liberi_v1';  // { turno, rep:{C1:{l,b,m}}, x:{'C1|l|0': 1 | idRicovero}, ric:[id] }
 const GU_MODO_KEY = 'eo_minimal_guardia_modo_v1';   // solo qui: { turno, on } scelto a mano
 const GU_REPARTI = [['C1', 'MED C1'], ['C2', 'MED C2'], ['GER', 'GERIATRIA']];
-// che letti ha ogni reparto: i monitorati solo in C1, i bis in tutti
-const GU_TIPI_REP = { C1:['l', 'b', 'm'], C2:['l', 'b'], GER:['l', 'b'] };
+// che letti ha ogni reparto: i monitorati solo in C1, i bis e i covid in
+// tutti. I letti covid (accanto a un covid: solo per un paziente covid) hanno
+// una C in alto a destra del quadratino
+const GU_TIPI_REP = { C1:['l', 'b', 'm', 'c'], C2:['l', 'b', 'c'], GER:['l', 'b', 'c'] };
+const GU_NOME_TIPO = { l:'letto', b:'bis', m:'monitorato', c:'letto covid' };
 const tipiDi = rep => GU_TIPI_REP[rep] || ['l'];
 // gli appoggi del turno (non sono letti da segnare): quelli della medicina
 // accanto al C2, quelli della geriatria accanto alla GER
@@ -27462,15 +27473,72 @@ function nomeFesta(d){
 // "Notte di guardia", "Guardia weekend", "Guardia di Natale", "Guardia giorno"
 function titoloGuardia(){
   const d = new Date();
-  if(inOrarioGuardia(d)) return 'Notte di guardia';
+  if(notteDelTurno()) return 'Notte di guardia';
   if(eFestivo(d)){ const n = nomeFesta(d); return n ? (n === 'Patrono' ? 'Guardia del Patrono' : `Guardia di ${n}`) : 'Guardia weekend'; }
   return 'Guardia giorno';
 }
-const turnoOra = () => turnoGu(Date.now());
+// il turno appena finito resta il mio finché non lavoro nel nuovo: chi ha
+// fatto la guardia di giorno e alle 19:45 dà le consegne alla notte (o chi
+// smonta alle 8:15) continua a vedere i suoi letti, i ricoveri e le cose da
+// fare. Si passa al turno nuovo quando ci si scrive qualcosa, con "Passa
+// alla notte" (o "al giorno"), o da solo quando finisce anche quello
+const GU_TURNO_KEY = 'eo_minimal_guardia_turno_v1'; // { tenuto:'YYYY-MM-DD|G', dal, fino } il turno finito tenuto (dal…fino)
+const leggiTenuto = () => { try{ const c = JSON.parse(localStorage.getItem(GU_TURNO_KEY)); return c && typeof c === 'object' ? c : {}; } catch(e){ return {}; } };
+function inizioTurno(ts){
+  const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes();
+  const a = (gg, min) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + gg, 0, min).getTime();
+  return m < GU_FINE ? a(-1, GU_INIZIO) : m >= GU_INIZIO ? a(0, GU_INIZIO) : a(0, GU_FINE);
+}
+// c'è qualcosa della guardia scritto in quel turno? Non conta quello fatto
+// mentre si teneva il turno prima (era suo)
+function lavoratoNelTurno(t){
+  const c = leggiTenuto(), suo = ts => turnoGu(ts) === t && !(c.dal && ts >= c.dal && (!c.fino || ts < c.fino));
+  try{
+    const l = JSON.parse(localStorage.getItem(GU_LETTI_KEY) || 'null');
+    if(l && l.turno === t && (Object.keys(l.x || {}).length || Object.values(l.rep || {}).some(n => n && Object.values(n).some(Boolean)))) return true;
+    const a = JSON.parse(localStorage.getItem(GU_ARRIVI_KEY) || '{}') || {};
+    if(Object.values(a).some(v => v && suo(v.creato))) return true;
+    const f = JSON.parse(localStorage.getItem(GU_FARE_KEY) || '{}') || {};
+    if(Object.values(f).some(v => v && (suo(v.creato) || (v.fatto && suo(v.fatto))))) return true;
+  } catch(e){}
+  return false;
+}
+// il turno prima di quello dell'orologio, se è ancora il mio (altrimenti
+// ''): lo è se ci avevo lavorato e il turno nuovo l'ho trovato vuoto; da lì
+// resta mio (anche se segno o scrivo qualcosa) finché non passo al nuovo
+function turnoTenuto(){
+  const ora = Date.now(), corr = turnoGu(ora), prima = turnoGu(inizioTurno(ora) - 60000);
+  const c = leggiTenuto();
+  if(c.tenuto === prima) return c.fino ? '' : prima;
+  if(!lavoratoNelTurno(prima) || lavoratoNelTurno(corr)) return '';
+  try{ localStorage.setItem(GU_TURNO_KEY, JSON.stringify({ tenuto:prima, dal:inizioTurno(ora), fino:0 })); } catch(e){}
+  return prima;
+}
+// un momento (creato, fatto) è del turno che si guarda? Se si tiene il
+// turno finito, ci va anche quello che si fa dopo la fine (le consegne)
+function delTurnoMio(ts){
+  const t = turnoOra(), now = Date.now();
+  return turnoGu(ts) === t || (t !== turnoGu(now) && ts >= inizioTurno(now));
+}
+function lasciaTurno(){
+  const t = turnoTenuto(); if(!t) return;
+  try{ localStorage.setItem(GU_TURNO_KEY, JSON.stringify(Object.assign(leggiTenuto(), { tenuto:t, fino:Date.now() }))); } catch(e){}
+  vHome();
+}
+const turnoOra = () => turnoTenuto() || turnoGu(Date.now());
+// di notte o di giorno, secondo il turno che si sta guardando
+const notteDelTurno = () => turnoOra().endsWith('|N');
+// "Turno finito alle 19:45 · Passa alla notte", solo se si guarda il turno finito
+function rigaTurnoFinito(){
+  const t = turnoTenuto(); if(!t) return '';
+  const notte = t.endsWith('|N');
+  return `<p class="m-gu-finito">Turno finito alle ${notte ? '8:15' : '19:45'}<button data-m="gu-lascia">Passa ${notte ? 'al giorno' : 'alla notte'}</button></p>`;
+}
 function guardiaAttiva(){
   let m = null; try{ m = JSON.parse(localStorage.getItem(GU_MODO_KEY)); } catch(e){}
   if(m && m.turno === turnoOra()) return !!m.on;
   // da sola: di notte e, nei weekend e nei festivi, tutto il giorno
+  if(turnoTenuto()) return true;
   return inOrarioGuardia() || eFestivo(new Date());
 }
 // accesa o spenta a mano: vale per il turno in corso, poi torna l'orario
@@ -27599,7 +27667,7 @@ const GU_TIPI = {
 function vociGuardia(){
   const f = leggiGu(GU_FARE_KEY), ora = turnoOra();
   let tolte = false;
-  Object.keys(f).forEach(id => { const v = f[id]; if(!v || (v.fatto && turnoGu(v.fatto) !== ora)){ delete f[id]; tolte = true; } });
+  Object.keys(f).forEach(id => { const v = f[id]; if(!v || (v.fatto && !delTurnoMio(v.fatto))){ delete f[id]; tolte = true; } });
   if(tolte) scriviGu(GU_FARE_KEY, f);
   return Object.entries(f).map(([id, v]) => Object.assign({ id }, v))
     .sort((a, b) => (!!a.fatto - !!b.fatto) || (a.fatto ? b.fatto - a.fatto : a.creato - b.creato));
@@ -27629,7 +27697,7 @@ let guArrivoAperto = false, guArrivoBozza = { rep:'', tipo:'l', chi:'' };
 let guArrivoNota = null; // il ricovero dal PS di cui si stanno riscrivendo gli appunti
 function arriviGuardia(){
   const a = leggiGu(GU_ARRIVI_KEY), ora = turnoOra();
-  return Object.entries(a).filter(([, v]) => v && turnoGu(v.creato) === ora).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => x.creato - y.creato);
+  return Object.entries(a).filter(([, v]) => v && delTurnoMio(v.creato)).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => x.creato - y.creato);
 }
 function aggiungiArrivo(){
   const val = id => ($m('#' + id)?.value || '').trim();
@@ -27759,7 +27827,7 @@ function lettiLiberi(){
   const nuovo = s.turno !== ora;
   const st = { turno:ora, rep:s.rep || {}, x:nuovo ? {} : (s.x || {}), ric:nuovo ? [] : (s.ric || []), impostato:!nuovo };
   // i tipi di letto che un reparto non ha non contano (C2 e GER senza monitorati…)
-  st.rep = Object.fromEntries(Object.entries(st.rep).map(([r, n]) => [r, Object.assign(Object.fromEntries(['l', 'b', 'm'].map(t => [t, tipiDi(r).includes(t) ? (n || {})[t] || 0 : 0])), { a:GU_APPOGGI_REP.includes(r) ? (n || {}).a || 0 : 0 })]));
+  st.rep = Object.fromEntries(Object.entries(st.rep).map(([r, n]) => [r, Object.assign(Object.fromEntries(['l', 'b', 'm', 'c'].map(t => [t, tipiDi(r).includes(t) ? (n || {})[t] || 0 : 0])), { a:GU_APPOGGI_REP.includes(r) ? (n || {}).a || 0 : 0 })]));
   if(!st.impostato) return st;
   // riconcilia coi ricoveri del turno
   let ric = []; try{ ric = loadRicoveri(); } catch(e){}
@@ -27767,7 +27835,7 @@ function lettiLiberi(){
   // i ricoveri dal PS hanno la loro X (col colore di chi li vede): le schede
   // nate da loro non ne mettono un'altra
   const arrivi = new Map(arriviGuardia().map(v => ['a:' + v.id, v]));
-  const delTurno = new Map(ric.filter(r => r.creatoIl && turnoGu(r.creatoIl) === ora && !(r.daArrivo && arrivi.has('a:' + r.daArrivo))).map(r => [r.id, r]));
+  const delTurno = new Map(ric.filter(r => r.creatoIl && delTurnoMio(r.creatoIl) && !(r.daArrivo && arrivi.has('a:' + r.daArrivo))).map(r => [r.id, r]));
   let cambiato = false;
   Object.entries(st.x).forEach(([q, v]) => {
     if(v === 1) return;
@@ -27790,8 +27858,9 @@ function lettiLiberi(){
       }
     }
   };
-  arrivi.forEach((a, id) => { if(!st.ric.includes(id)) assegna(id, a.rep, [a.tipo || 'l', ...tipiDi(a.rep).filter(t => t !== (a.tipo || 'l'))]); });
-  delTurno.forEach((r, id) => { if(!st.ric.includes(id)) assegna(id, repDi(r), tipiDi(repDi(r))); });
+  // nei letti covid solo chi è segnato covid
+  arrivi.forEach((a, id) => { if(!st.ric.includes(id)) assegna(id, a.rep, [a.tipo || 'l', ...tipiDi(a.rep).filter(t => t !== (a.tipo || 'l') && t !== 'c')]); });
+  delTurno.forEach((r, id) => { if(!st.ric.includes(id)) assegna(id, repDi(r), tipiDi(repDi(r)).filter(t => t !== 'c')); });
   if(cambiato) scriviGu(GU_LETTI_KEY, { turno:st.turno, rep:st.rep, x:st.x, ric:st.ric });
   return st;
 }
@@ -27819,7 +27888,7 @@ function htmlGuardia(parte, giro){
   const quando = ts => new Date(ts).toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' });
   const riga = v => {
     const tp = GU_TIPI[v.tipo] || GU_TIPI.altro;
-    const prima = turnoGu(v.creato) !== ora;
+    const prima = !delTurnoMio(v.creato);
     return `<div class="m-gu-r${v.fatto ? ' m-gu-fatta' : ''}" data-tipo="${v.tipo}" data-id="${esc(v.id)}" data-gu="voce">
       <span class="m-gu-ic">${tp.ic}</span>
       <span class="m-gu-t">${v.letto ? `<b>${esc(v.letto)}</b> ` : ''}${esc(v.t).replace(/\//g, '/<wbr>')}<small>${v.fatto ? `${tp.fatto.replace(/^./, c => c.toUpperCase())} alle ${quando(v.fatto)}` : `${v.tipo === 'altro' ? '' : tp.da.replace(/^./, c => c.toUpperCase()) + ' · '}${prima ? 'dal turno prima · ' : ''}${quando(v.creato)}`}</small></span>
@@ -27831,18 +27900,18 @@ function htmlGuardia(parte, giro){
   const st = lettiLiberi();
   const arrivi = arriviGuardia(), perId = new Map(arrivi.map(a => ['a:' + a.id, a]));
   const quadri = (rep, tipo, n) => Array.from({ length:n }, (_, i) => { const q = `${rep}|${tipo}|${i}`, v = st.x[q], a = v && perId.get(v);
-    return `<button class="m-gu-q${v ? ' m-gu-x' : ''}${v && v !== 1 ? ' m-gu-ric' : ''}${a ? ' m-gu-' + GU_GUARDIE[a.chi] : ''}"${a ? ` title="${esc((a.cognome + ' ' + a.nome).trim())} · ${a.chi}"` : ''} data-m="gu-x" data-q="${q}" aria-pressed="${!!v}" aria-label="${rep} ${tipo === 'l' ? 'letto' : tipo === 'b' ? 'bis' : 'monitorato'} ${i + 1}${v ? ': occupato' : ': libero'}"></button>`; }).join('');
+    return `<button class="m-gu-q${v ? ' m-gu-x' : ''}${v && v !== 1 ? ' m-gu-ric' : ''}${a ? ' m-gu-' + GU_GUARDIE[a.chi] : ''}"${a ? ` title="${esc((a.cognome + ' ' + a.nome).trim())} · ${a.chi}"` : ''} data-m="gu-x" data-q="${q}" aria-pressed="${!!v}" aria-label="${rep} ${GU_NOME_TIPO[tipo] || 'letto'} ${i + 1}${v ? ': occupato' : ': libero'}">${tipo === 'c' ? '<sup class="m-gu-cov" aria-hidden="true">C</sup>' : ''}</button>`; }).join('');
   const passo = (rep, tipo, n, nome) => `<span class="m-gu-passo"><small>${nome}</small><button data-m="gu-pm" data-r="${rep}" data-t="${tipo}" data-d="-1" aria-label="Meno">−</button><b>${n}</b><button data-m="gu-pm" data-r="${rep}" data-t="${tipo}" data-d="1" aria-label="Più">+</button></span>`;
   // bis, monitorati e appoggi non sempre ci sono: una pillola, che toccata apre il contatore
   const passoOPill = (rep, tipo, n, nome, pill, per) => n || guAppAperti.has(rep + '|' + tipo) ? passo(rep, tipo, n, nome)
     : `<button class="m-gu-app-pill" data-m="gu-app" data-r="${rep}" data-t="${tipo}" aria-label="Aggiungi ${per} ${rep}">${pill}</button>`;
   const modifica = guLettiModifica || !st.impostato;
   const righeLetti = GU_REPARTI.map(([rep]) => {
-    const n = Object.assign({ l:0, b:0, m:0, a:0 }, st.rep[rep]);
-    if(modifica) return `<div class="m-gu-lr m-gu-mod"><span class="m-gu-rep">${rep}</span><span class="m-gu-passi">${passo(rep, 'l', n.l, 'liberi')}${tipiDi(rep).includes('b') ? passoOPill(rep, 'b', n.b, '(bis)', 'BIS', 'bis') : ''}${tipiDi(rep).includes('m') ? passoOPill(rep, 'm', n.m, '[mon]', 'MON', 'monitorati') : ''}${GU_APPOGGI_REP.includes(rep) ? passoOPill(rep, 'a', n.a, 'appoggi', 'APP', 'appoggi') : ''}</span></div>`;
-    const tot = n.l + n.b + n.m;
+    const n = Object.assign({ l:0, b:0, m:0, c:0, a:0 }, st.rep[rep]);
+    if(modifica) return `<div class="m-gu-lr m-gu-mod"><span class="m-gu-rep">${rep}</span><span class="m-gu-passi">${passo(rep, 'l', n.l, 'liberi')}${tipiDi(rep).includes('b') ? passoOPill(rep, 'b', n.b, '(bis)', 'BIS', 'bis') : ''}${tipiDi(rep).includes('m') ? passoOPill(rep, 'm', n.m, '[mon]', 'MON', 'monitorati') : ''}${passoOPill(rep, 'c', n.c, 'covid', 'COVID', 'letti covid')}${GU_APPOGGI_REP.includes(rep) ? passoOPill(rep, 'a', n.a, 'appoggi', 'APP', 'appoggi') : ''}</span></div>`;
+    const tot = n.l + n.b + n.m + n.c;
     const occ = Object.keys(st.x).filter(q => q.startsWith(rep + '|')).length;
-    return `<div class="m-gu-lr"><span class="m-gu-rep">${rep}</span><span class="m-gu-qq">${quadri(rep, 'l', n.l)}${n.b ? `<i>(</i>${quadri(rep, 'b', n.b)}<i>)</i>` : ''}${n.m ? `<i>[</i>${quadri(rep, 'm', n.m)}<i>]</i>` : ''}${!tot ? '<em>nessuno</em>' : ''}${n.a ? `<span class="m-gu-app${tot + (n.b ? 1 : 0) + (n.m ? 1 : 0) <= 3 ? ' m-gu-app-c' : ''}">– ${n.a} APP</span>` : ''}</span><span class="m-gu-lib">${tot ? tot - occ : ''}</span></div>`;
+    return `<div class="m-gu-lr"><span class="m-gu-rep">${rep}</span><span class="m-gu-qq">${quadri(rep, 'l', n.l)}${n.b ? `<span class="m-gu-grp"><i>(</i>${quadri(rep, 'b', n.b)}<i>)</i></span>` : ''}${n.m ? `<span class="m-gu-grp"><i>[</i>${quadri(rep, 'm', n.m)}<i>]</i></span>` : ''}${n.c ? `<span class="m-gu-qcov">${quadri(rep, 'c', n.c)}</span>` : ''}${!tot ? '<em>nessuno</em>' : ''}${n.a ? `<span class="m-gu-app${tot + (n.b ? 1 : 0) + (n.m ? 1 : 0) + (n.c ? 1 : 0) <= 3 ? ' m-gu-app-c' : ''}">– ${n.a} APP</span>` : ''}</span><span class="m-gu-lib">${tot ? tot - occ : ''}</span></div>`;
   }).join('');
   // al PC la guardia si divide: letti liberi e ricoveri dal PS nella colonna
   // di sinistra (sx), le cose da fare nel riquadro grande (dx)
@@ -27878,7 +27947,7 @@ function htmlGuardia(parte, giro){
 }
 function htmlArrivi(arrivi, st){
   const io = guIo(), altro = io === '5914' ? '5899' : '5914';
-  const TIPI = { l:'libero', b:'bis', m:'monitorato' };
+  const TIPI = { l:'libero', b:'bis', m:'monitorato', c:'covid' };
   const chip = (attr, testo, on, cl) => `<button class="m-gu-chip${on ? ' m-on' : ''}${cl ? ' ' + cl : ''}" ${attr} aria-pressed="${on}">${testo}</button>`;
   const liberi = (rep, tipo) => { const n = (st.rep[rep] || {})[tipo] || 0; let x = 0; for(let i = 0; i < n; i++) if(st.x[`${rep}|${tipo}|${i}`]) x++; return n - x; };
   // il letto scritto nella scheda in Ricoveri compare, in grassetto, prima del nome
@@ -27898,8 +27967,8 @@ function htmlArrivi(arrivi, st){
       <div class="m-gu-campi"><input id="m-gu-a-cog" placeholder="Cognome" autocomplete="off" autocapitalize="characters"${v(a && a.cognome)}><input id="m-gu-a-nome" placeholder="Nome" autocomplete="off" autocapitalize="words"${v(a && a.nome)}><input id="m-gu-a-eta" placeholder="Età" inputmode="numeric" autocomplete="off"${v(a && a.eta)}></div>
       ${a ? `<textarea class="m-gu-note" id="m-gu-n-${esc(a.id)}" data-arrivo="${esc(a.id)}" data-sugg="ps" data-sugg-box="m-gu-n-sugg" rows="3" autocapitalize="sentences" placeholder="Cosa dice il PS…">${esc(a.note || '')}</textarea><div class="m-gu-sugg m-gu-sugg-f" id="m-gu-n-sugg" hidden></div>`
         : `<textarea class="m-gu-note" id="m-gu-a-note" data-sugg="ps" data-sugg-box="m-gu-a-sugg" rows="3" autocapitalize="sentences" placeholder="Cosa dice il PS… «insufficienza respiratoria, caduto a casa»"></textarea><div class="m-gu-sugg m-gu-sugg-f" id="m-gu-a-sugg" hidden></div>`}
-      <div class="m-gu-scelta"><small>Reparto</small>${GU_REPARTI.map(([r]) => chip(`data-m="gu-a-rep" data-v="${r}"`, `${r}${st.impostato ? ` <i>${liberi(r, 'l') + liberi(r, 'b') + liberi(r, 'm')}</i>` : ''}`, b.rep === r)).join('')}</div>
-      ${b.rep && tipiDi(b.rep).length > 1 ? `<div class="m-gu-scelta"><small>Letto</small>${tipiDi(b.rep).map(t => chip(`data-m="gu-a-tipo" data-v="${t}"`, `${t === 'l' ? 'libero' : t === 'b' ? '(bis)' : '[mon]'}${st.impostato ? ` <i>${liberi(b.rep, t)}</i>` : ''}`, (b.tipo || 'l') === t)).join('')}</div>` : ''}
+      <div class="m-gu-scelta"><small>Reparto</small>${GU_REPARTI.map(([r]) => chip(`data-m="gu-a-rep" data-v="${r}"`, `${r}${st.impostato ? ` <i>${liberi(r, 'l') + liberi(r, 'b') + liberi(r, 'm') + liberi(r, 'c')}</i>` : ''}`, b.rep === r)).join('')}</div>
+      ${b.rep && tipiDi(b.rep).length > 1 ? `<div class="m-gu-scelta"><small>Letto</small>${tipiDi(b.rep).map(t => chip(`data-m="gu-a-tipo" data-v="${t}"`, `${t === 'l' ? 'libero' : t === 'b' ? '(bis)' : t === 'c' ? 'covid<sup>C</sup>' : '[mon]'}${st.impostato ? ` <i>${liberi(b.rep, t)}</i>` : ''}`, (b.tipo || 'l') === t)).join('')}</div>` : ''}
       <div class="m-gu-scelta"><small>Lo vede</small>${[io, altro].map(g => chip(`data-m="gu-a-chi" data-v="${g}"`, `${g}${g === io ? ' · io' : ''}`, chi === g, 'm-gu-' + GU_GUARDIE[g])).join('')}<button class="m-gu-iosono" data-m="gu-io" title="Cambia chi sei">Sono il ${altro}?</button></div>
       <div class="m-gu-form-az"><button class="m-gu-annulla" data-m="gu-a-chiudi">Annulla</button><button class="m-gu-ok-big" data-m="${a ? 'gu-a-mod-ok' : 'gu-a-ok'}">${a ? 'Fatto' : 'Aggiungi ricovero'}</button></div>
     </div>`;
@@ -27943,8 +28012,8 @@ function aggiungiDaCampo(){
 function guDett(box){
   // di giorno (weekend, festivi, guardia di giorno) sopra le cose da fare
   // c'è anche il reparto: chi vedere secondo le consegne, settore per settore
-  const reparto = inOrarioGuardia(new Date()) ? '' : htmlRepartoGuardia();
-  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${titoloGuardia()}</h2><p>${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase())}</p></div><button class="mp-btn mp-sec" data-m="gu-off">Esci dalla guardia</button></div>${reparto}${htmlGuardia('dx')}`;
+  const reparto = notteDelTurno() ? '' : htmlRepartoGuardia();
+  box.innerHTML = `<div class="mpd-dtesta"><div><h2>${titoloGuardia()}</h2><p>${new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, c => c.toUpperCase())}</p></div><button class="mp-btn mp-sec" data-m="gu-off">Esci dalla guardia</button></div>${rigaTurnoFinito()}${reparto}${htmlGuardia('dx')}`;
 }
 // i letti da vedere secondo le consegne (lettere ancora da fare, o critici),
 // per settore: ogni tessera apre il letto; sotto il numero le lettere
@@ -28050,7 +28119,7 @@ function vHome(){
   // di notte niente giro: al posto del pulsante grande una riga "Reparto",
   // per aprire un letto quando serve; e niente consegne (il giro dei
   // consegnati si fa di giorno, nei weekend e nei festivi)
-  const notteGu = guardia && inOrarioGuardia();
+  const notteGu = guardia && notteDelTurno();
   const fare = bloccoFare(copiatiCons, false, notteGu);
   const elenco = (notteGu ? voce(festivo ? 'data-m="reparto-guardia"' : 'data-m="reparto"', ICON.steto, 'Reparto', 'settori e letti') : '')
     + (festivo && !notteGu && !fare.chiavi.has('cons') ? consegne : '')
@@ -28065,7 +28134,7 @@ function vHome(){
   $m('#m-vista').innerHTML = `
     <div class="m-home-su">
       <h1 class="m-h1 m-h1-home">${guardia ? `${titoloGuardia()}<button class="m-gu-esci" data-m="gu-off">Esci</button>` : esc(NOMI_REPARTO[getReparto()] || 'Reparto')}</h1>
-      <p class="m-sub">${guardia ? dataOggi.replace(/^./, c => c.toUpperCase()) : `Il giro di oggi · ${dataOggi}`}</p>
+      <p class="m-sub">${guardia ? dataOggi.replace(/^./, c => c.toUpperCase()) : `Il giro di oggi · ${dataOggi}`}</p>${guardia ? rigaTurnoFinito() : ''}
     </div>
     <div class="m-home-giu${guardia ? ' m-in-guardia' : ''}" id="m-home-giu">
       ${guardia ? htmlGuardia('card', guGiroUltimo = notteGu ? '' : reparto) + htmlGuardia('resto') : `<div class="m-schede m-schede-una">${reparto}</div>`}
@@ -29339,6 +29408,7 @@ document.getElementById('m-app').addEventListener('click', e => {
   else if(a === 'reparto-guardia') vai('visita', { zoom:false });
   else if(a === 'gu-on') impostaGuardia(true);
   else if(a === 'gu-off') impostaGuardia(false);
+  else if(a === 'gu-lascia') lasciaTurno();
   else if(a === 'gu-add') aggiungiDaCampo();
   else if(a === 'gu-ok'){ segnaVoceGuardia(el.dataset.id); ridisegnaGuardia(); }
   else if(a === 'gu-via'){ togliVoceGuardia(el.dataset.id); ridisegnaGuardia(); }
