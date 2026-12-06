@@ -25590,6 +25590,33 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   :is(.m-elenco .m-voce + .m-voce, .m-fare-r + .m-fare-r, .m-gu-lista > * + *){ border-top-color:var(--m-riq-linea) !important; }
   /* la card dei letti liberi: come il pulsante del giro */
   .m-gu-card{ border-radius:20px !important; }
+  /* la scheda del ricovero come il resto dell'app: sul fondo grigio un
+     riquadro bianco per il Paziente e uno per ogni voce del ricovero (e per
+     la Consegna); dentro, i campi pieni in grigio chiaro, niente tratteggi */
+  html[data-ui="minimal"]:not([data-m-orig]) #ricovero-singolo-view{
+    .ric-blocco.ric-fuori, .ric-blocco.ric-consegna, .ric-voce{ background:var(--m-riq); border:0; border-radius:18px; box-shadow:var(--m-riq-ombra); }
+    .ric-blocco.ric-fuori, .ric-blocco.ric-consegna{ padding:16px; }
+    .ric-fuori :is(input, select, textarea), .ric-fuori .chip:not(.active){ background:var(--m-box); border-color:transparent; }
+    /* il collante a sinistra: la riga oro tiene insieme le voci del ricovero
+       (teal quando sono tutte copiate) */
+    .ric-blocco.ric-doc{ background:none; border:0; box-shadow:none; padding:0 0 0 12px; position:relative; }
+    .ric-blocco.ric-doc::before{ content:""; position:absolute; left:0; top:4px; bottom:4px; width:3px; border-radius:2px; background:var(--folder); transition:background .4s; }
+    .ric-blocco.ric-doc.tutto-copiato::before{ background:var(--m-teal); }
+    .ric-doc .ric-blocco-etichetta > span:first-child{ color:var(--folder); }
+    .ric-doc .ric-blocco-etichetta{ padding:6px 4px 10px; }
+    .ric-blocco:not(.ric-doc) .ric-blocco-etichetta > span:first-child{ color:var(--m-muted); }
+    .ric-voce, .ric-blocco-etichetta + .ric-voce{ border-top:0; padding:14px 14px 15px; margin-bottom:10px; }
+    .ric-voce:last-child{ margin-bottom:0; }
+    .ric-voce.copiato{ box-shadow:0 0 0 1.5px var(--m-teal), var(--m-riq-ombra); }
+    .ric-num{ background:var(--m-box); color:var(--m-ink-2); }
+    .ric-voce.copiato .ric-num{ background:var(--m-teal); color:#fff; }
+    .ric-pill{ border:0; background:color-mix(in srgb, var(--m-teal) 10%, var(--m-riq)); color:var(--m-teal); font-weight:600; }
+    .ric-campo-blu{ border:0; background:var(--m-box); border-radius:8px; color:var(--m-ink); }
+    .ric-anteprima .admit-editable, .ric-voce.vuota .ric-anteprima .admit-editable{ background:var(--m-box); border:0; box-shadow:none; border-radius:12px; }
+    .ric-voce.copiato .admit-editable{ box-shadow:none; }
+    .ric-pross{ background:transparent; border:0; box-shadow:none; padding:4px 0 0; }
+  }
+
   html[data-ui="minimal"]:not([data-m-tema="scuro"]) .m-gu-card{ box-shadow:0 6px 18px rgba(14,90,100,.16); }
   .m-gu-vuoto{ border-radius:18px; }
   .m-zona{ background:var(--m-riq); border:0 !important; border-radius:18px !important; box-shadow:var(--m-riq-ombra); }
