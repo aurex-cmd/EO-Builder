@@ -25591,29 +25591,28 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   /* la card dei letti liberi: come il pulsante del giro */
   .m-gu-card{ border-radius:20px !important; }
   /* la scheda del ricovero come il resto dell'app: sul fondo grigio un
-     riquadro bianco per il Paziente e uno per ogni voce del ricovero (e per
-     la Consegna); dentro, i campi pieni in grigio chiaro, niente tratteggi */
+     riquadro bianco per il Paziente, uno solo per tutte le voci del ricovero
+     (divise da righe sottili, con la riga oro a sinistra che le tiene
+     insieme, teal quando sono tutte copiate) e uno per la Consegna. I campi
+     scritti sono pieni in grigio chiaro; quelli ancora vuoti tratteggiati */
   html[data-ui="minimal"]:not([data-m-orig]) #ricovero-singolo-view{
-    .ric-blocco.ric-fuori, .ric-blocco.ric-consegna, .ric-voce{ background:var(--m-riq); border:0; border-radius:18px; box-shadow:var(--m-riq-ombra); }
-    .ric-blocco.ric-fuori, .ric-blocco.ric-consegna{ padding:16px; }
-    .ric-fuori :is(input, select, textarea), .ric-fuori .chip:not(.active){ background:var(--m-box); border-color:transparent; }
-    /* il collante a sinistra: la riga oro tiene insieme le voci del ricovero
-       (teal quando sono tutte copiate) */
-    .ric-blocco.ric-doc{ background:none; border:0; box-shadow:none; padding:0 0 0 12px; position:relative; }
-    .ric-blocco.ric-doc::before{ content:""; position:absolute; left:0; top:4px; bottom:4px; width:3px; border-radius:2px; background:var(--folder); transition:background .4s; }
-    .ric-blocco.ric-doc.tutto-copiato::before{ background:var(--m-teal); }
+    .ric-blocco.ric-fuori, .ric-blocco.ric-consegna, .ric-blocco.ric-doc{ background:var(--m-riq); border:0; border-radius:18px; box-shadow:var(--m-riq-ombra); padding:16px; }
+    .ric-blocco.ric-doc{ border-left:3px solid var(--folder); padding-left:15px; transition:border-color .4s; }
+    .ric-blocco.ric-doc.tutto-copiato{ border-left-color:var(--m-teal); }
     .ric-doc .ric-blocco-etichetta > span:first-child{ color:var(--folder); }
-    .ric-doc .ric-blocco-etichetta{ padding:6px 4px 10px; }
     .ric-blocco:not(.ric-doc) .ric-blocco-etichetta > span:first-child{ color:var(--m-muted); }
-    .ric-voce, .ric-blocco-etichetta + .ric-voce{ border-top:0; padding:14px 14px 15px; margin-bottom:10px; }
-    .ric-voce:last-child{ margin-bottom:0; }
-    .ric-voce.copiato{ box-shadow:0 0 0 1.5px var(--m-teal), var(--m-riq-ombra); }
+    .ric-fuori :is(input, select, textarea), .ric-fuori .chip:not(.active){ background:var(--m-box); border-color:transparent; }
+    .ric-fuori :is(input, textarea):placeholder-shown{ background:transparent; border:1px dashed var(--m-line-forte); }
+    .ric-voce{ background:none; border:0; border-top:1px solid var(--m-riq-linea); border-radius:0; box-shadow:none; padding:13px 0 14px; margin:0; }
+    .ric-blocco-etichetta + .ric-voce{ border-top:0; padding-top:4px; }
     .ric-num{ background:var(--m-box); color:var(--m-ink-2); }
     .ric-voce.copiato .ric-num{ background:var(--m-teal); color:#fff; }
     .ric-pill{ border:0; background:color-mix(in srgb, var(--m-teal) 10%, var(--m-riq)); color:var(--m-teal); font-weight:600; }
-    .ric-campo-blu{ border:0; background:var(--m-box); border-radius:8px; color:var(--m-ink); }
-    .ric-anteprima .admit-editable, .ric-voce.vuota .ric-anteprima .admit-editable{ background:var(--m-box); border:0; box-shadow:none; border-radius:12px; }
-    .ric-voce.copiato .admit-editable{ box-shadow:none; }
+    .ric-campo-blu{ border:1px solid transparent; background:var(--m-box); border-radius:8px; color:var(--m-ink); }
+    .ric-campo-blu:placeholder-shown{ background:transparent; border:1px dashed var(--m-line-forte); }
+    .ric-anteprima .admit-editable{ background:var(--m-box); border:1px solid transparent; box-shadow:none; border-radius:12px; }
+    .ric-voce.vuota .ric-anteprima .admit-editable{ background:transparent; border:1px dashed var(--m-line-forte); }
+    .ric-voce.copiato .admit-editable{ box-shadow:none; border-color:var(--m-teal); }
     .ric-pross{ background:transparent; border:0; box-shadow:none; padding:4px 0 0; }
   }
 
@@ -27756,6 +27755,44 @@ function creaSchedaArrivo(id, voce){
       voce.ricId = rec.id;
     } catch(e){ console.warn('Ricovero non creato:', e); }
 }
+// la scheda nata da un ricovero dal PS è ancora com'era nata (solo i dati
+// del PS, niente scritto o copiato nella scheda)? Allora si può togliere
+function schedaArrivoIntatta(rec, voce){
+  if(!rec || rec.daArrivo == null) return false;
+  const c = rec.campi || {}, liberi = ['sesso', 'cognome', 'nome', 'eta', 'reparto', 'prossima', 'altriEsami'];
+  if(Object.keys(c).some(k => !liberi.includes(k) && String(c[k] || '').trim())) return false;
+  if((c.altriEsami || []).length || (c.prossima || '').trim() !== notaInProssima(voce.note)) return false;
+  if((rec.esameObiettivo || '').trim() || (rec.problemi || '').trim()) return false;
+  if(rec.copiati && Object.values(rec.copiati).some(Boolean)) return false;
+  try{
+    if(rec.diario !== costruisciDiario(c) || rec.prossima !== costruisciProssima(c) || rec.remota !== costruisciRemota(c)
+      || rec.farmacologica !== costruisciFarmacologica(c) || rec.familiare !== costruisciFamiliare(c) || rec.allergie !== costruisciAllergie(c)) return false;
+  } catch(e){ return false; }
+  return true;
+}
+// la scheda in Ricoveri segue chi vede il ricovero: lo vedo io, c'è; lo vede
+// l'altra guardia, si toglie (se non ci ho già scritto). Torna i cognomi
+// delle schede rimaste perché già scritte
+function allineaSchedaArrivo(id, voce){
+  const mia = voce.chi === guIo();
+  if(mia && !voce.ricId){ creaSchedaArrivo(id, voce); return ''; }
+  if(mia || !voce.ricId) return '';
+  try{
+    const list = loadRicoveri(), rec = list.find(r => r.id === voce.ricId);
+    if(!rec){ delete voce.ricId; return ''; }
+    if(!schedaArrivoIntatta(rec, voce)) return voce.cognome || 'una scheda';
+    saveRicoveri(list.filter(r => r.id !== rec.id));
+    delete voce.ricId;
+  } catch(e){ console.warn('Scheda non tolta:', e); }
+  return '';
+}
+// cambiato chi sono (5914 ↔ 5899): le schede dei ricoveri del turno si rimettono a posto
+function allineaSchedeArrivi(){
+  const a = leggiGu(GU_ARRIVI_KEY), turno = new Set(arriviGuardia().map(v => v.id)), restano = [];
+  Object.entries(a).forEach(([id, v]) => { if(v && turno.has(id)){ const r = allineaSchedaArrivo(id, v); if(r) restano.push(r); v.savedAt = Date.now(); } });
+  scriviGu(GU_ARRIVI_KEY, a);
+  return restano;
+}
 // correggere un ricovero dal PS già segnato: nome, età, reparto, letto, chi lo vede.
 // Se c'è la scheda in Ricoveri, prende anche lei i dati nuovi
 function modificaArrivo(id){
@@ -27781,7 +27818,8 @@ function modificaArrivo(id){
       } else delete voce.ricId;
     } catch(e){ console.warn('Scheda non aggiornata:', e); }
   }
-  if(chi === guIo() && !voce.ricId) creaSchedaArrivo(id, voce);
+  const resta = allineaSchedaArrivo(id, voce);
+  if(resta) showToast(`Lo vede il ${chi}: la scheda di ${resta.toUpperCase()} resta in Ricoveri perché ci hai già scritto`);
   a[id] = voce; scriviGu(GU_ARRIVI_KEY, a);
   return true;
 }
@@ -29445,7 +29483,8 @@ document.getElementById('m-app').addEventListener('click', e => {
   else if(a === 'gu-a-apri'){ svuotaCampiArrivo(); guArrivoNota = null; guArrivoBozza = { rep:'', tipo:'l', chi:'' }; guArrivoAperto = true; ridisegnaGuardia(); setTimeout(() => $m('#m-gu-a-cog')?.focus(), 30); }
   else if(a === 'gu-a-chiudi'){ guArrivoAperto = false; guArrivoNota = null; guArrivoBozza = { rep:'', tipo:'l', chi:'' }; ridisegnaGuardia(); }
   else if(a === 'gu-a-rep' || a === 'gu-a-tipo' || a === 'gu-a-chi'){ guArrivoBozza[a.slice(5)] = el.dataset.v; if(!tipiDi(guArrivoBozza.rep).includes(guArrivoBozza.tipo)) guArrivoBozza.tipo = 'l'; ridisegnaGuardia(); }
-  else if(a === 'gu-io'){ setLocalAndCloud(GU_IO_KEY, guIo() === '5914' ? '5899' : '5914'); guArrivoBozza.chi = ''; ridisegnaGuardia(); showToast(`Sei il ${guIo()} (${GU_GUARDIE[guIo()]})`); }
+  else if(a === 'gu-io'){ setLocalAndCloud(GU_IO_KEY, guIo() === '5914' ? '5899' : '5914'); guArrivoBozza.chi = ''; const restano = allineaSchedeArrivi(); ridisegnaGuardia();
+    showToast(`Sei il ${guIo()} (${GU_GUARDIE[guIo()]})${restano.length ? ` · ${restano.length === 1 ? 'una scheda resta' : restano.length + ' schede restano'} in Ricoveri perché già scritt${restano.length === 1 ? 'a' : 'e'}` : ''}`); }
   else if(a === 'gu-a-ok'){ aggiungiArrivo(); ridisegnaGuardia(); }
   else if(a === 'gu-a-nota'){
     // una pressione lunga (per togliere) non apre gli appunti
