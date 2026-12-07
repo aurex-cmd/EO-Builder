@@ -25614,6 +25614,12 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
     .ric-voce.vuota .ric-anteprima .admit-editable{ background:transparent; border:1px dashed var(--m-line-forte); }
     .ric-voce.copiato .admit-editable{ box-shadow:none; border-color:var(--m-teal); }
     .ric-pross{ background:transparent; border:0; box-shadow:none; padding:4px 0 0; }
+    /* l'anteprima della consegna con gli angoli arrotondati (solo a
+       schermo: la tabella copiata per Word resta quella di sempre) */
+    table.ric-cons{ border-collapse:separate; border-spacing:0; border:1px solid var(--m-line-forte); border-radius:12px; overflow:hidden; }
+    table.ric-cons td{ border:0; border-right:1px solid var(--m-line-forte); border-bottom:1px solid var(--m-line-forte); }
+    table.ric-cons td:last-child{ border-right:0; }
+    table.ric-cons tr:last-child td{ border-bottom:0; }
   }
 
   html[data-ui="minimal"]:not([data-m-tema="scuro"]) .m-gu-card{ box-shadow:0 6px 18px rgba(14,90,100,.16); }
