@@ -5860,7 +5860,8 @@ async function cloudPullAll(){
     // (prima bastava che la chiave ESISTESSE sul cloud per ricaricare la
     // scheda aperta: innocuo con un pull solo all'avvio, ma con quelli
     // automatici qui sotto ridisegnerebbe il form a ogni rientro nell'app)
-    if(typeof currentPatientId !== 'undefined' && currentPatientId && chiaviScaricate.has(PATIENTS_KEY) && !loadPatients()[currentPatientId]){
+    if(typeof currentPatientId !== 'undefined' && currentPatientId && chiaviScaricate.has(PATIENTS_KEY) && !loadPatients()[currentPatientId]
+      && !(typeof window.pkTieniScheda === 'function' && window.pkTieniScheda(currentPatientId))){
       // la scheda aperta qui è stata eliminata su un altro dispositivo:
       // si chiude, invece di restare a schermo come se esistesse ancora
       currentPatientId = null;
@@ -11817,7 +11818,8 @@ function dataDimissioneScheda(p){
 function pulisciSchedeDimessi(){
   const patients = loadPatients();
   const oggi = chiaveGiorno(Date.now());
-  const daEliminare = Object.keys(patients).filter(id => { const d = dataDimissioneScheda(patients[id]); return d && d < oggi; });
+  const inUso = id => typeof window.pkSchedaInUso === 'function' && window.pkSchedaInUso(id);
+  const daEliminare = Object.keys(patients).filter(id => { if(inUso(id)) return false; const d = dataDimissioneScheda(patients[id]); return d && d < oggi; });
   if(!daEliminare.length) return 0;
   daEliminare.forEach(id => { delete patients[id]; });
   savePatients(patients);
@@ -11844,6 +11846,7 @@ function pulisciSchedeWeekend(){
   if(festivo){ const f = inizioUltimoFeriale(oggi); if(f > limite) limite = f; }
   const patients = loadPatients();
   const daEliminare = Object.keys(patients).filter(id => {
+    if(typeof window.pkSchedaInUso === 'function' && window.pkSchedaInUso(id)) return false;
     const p = patients[id];
     const ultima = Math.max(p.esameAggiornatoIl || 0, p.savedAt || 0);
     return ultima && chiaveGiorno(ultima) < limite;
@@ -28879,10 +28882,47 @@ let dAperto = '';
 // sull'altro dispositivo, o nella visita), non la copia vecchia rimasta qui
 let eoAperto = '';
 let timerSalva = null, modificato = false;
+// la scheda del letto aperto com'era l'ultima volta che la si è letta o
+// salvata: se intanto viene eliminata (da un altro dispositivo, dalla
+// pulizia dei dimessi…) mentre ci si scrive, la si rimette da qui, coi suoi
+// tag, invece di perdere l'esame (e di bloccare la pagina)
+let copiaScheda = null;
+const ricordaScheda = () => { try{ const p = M.id && loadPatients()[M.id]; if(p) copiaScheda = { id:M.id, p:JSON.parse(JSON.stringify(p)) }; } catch(e){} };
+function schedaDelLetto(){
+  if(!M.id) return null;
+  let p = loadPatients()[M.id]; if(p) return p;
+  // ricreata con un altro codice (stesso letto)
+  const e = voce(M.letto); if(e){ M.id = e[0]; return e[1]; }
+  const ps = loadPatients(), ora = Date.now();
+  const base = copiaScheda && copiaScheda.id === M.id ? copiaScheda.p : null;
+  let st = null;
+  if(M.id === currentPatientId) st = serializeState();
+  else if(base && base.state) st = base.state;
+  else { try{ st = JSON.parse(DEFAULT_SNAPSHOT_JSON); } catch(e){} }
+  if(!st) return null;
+  ps[M.id] = Object.assign({}, base || {}, { name:M.letto, savedAt:ora, esameAggiornatoIl:ora, state:st });
+  savePatients(ps);
+  showToast('Questa scheda era stata eliminata: la tengo, ci stai lavorando');
+  return ps[M.id];
+}
+// una scheda aperta qui (visita o diario) non si toglie da sola
+window.pkSchedaInUso = id => !!id && ((M.vista === 'eo' && id === currentPatientId) || (M.id === id && !!$m('#m-scheda')?.classList.contains('m-su')));
+// eliminata da un altro dispositivo mentre la si usa: si rimette com'è qui
+window.pkTieniScheda = id => {
+  if(!pkSchedaInUso(id)) return false;
+  const ps = loadPatients(); if(ps[id]) return true;
+  const ora = Date.now(), base = copiaScheda && copiaScheda.id === id ? copiaScheda.p : {};
+  if(!M.letto && !base.name) return false;
+  ps[id] = Object.assign({}, base, { name:M.letto || base.name, savedAt:ora, esameAggiornatoIl:ora, state:serializeState() });
+  savePatients(ps);
+  showToast('Questa scheda era stata eliminata su un altro dispositivo: la tengo, ci stai lavorando');
+  return true;
+};
 function salvaOra(){
   clearTimeout(timerSalva);
   if(!M.id || !D) return;
-  const prima = getRefertoFor(statoScheda(M.id, loadPatients()[M.id]));
+  const pScheda = schedaDelLetto(); if(!pScheda) return;
+  const prima = getRefertoFor(statoScheda(M.id, pScheda));
   if(D.eo === eoAperto){
     const k = prima.indexOf('\n\n'), eoOra = (k === -1 ? prima : prima.slice(0, k)).trim();
     if(eoOra && eoOra !== D.eo){ D.eo = eoOra; eoAperto = eoOra; }
@@ -28891,6 +28931,7 @@ function salvaOra(){
   if(ora === prima || ora === dAperto) return;
   dAperto = ora;
   aggiornaDiarioTesto(M.id, ora);
+  ricordaScheda();
   // il testo è cambiato dopo la copia: va ricopiato
   const ps = loadPatients();
   if(ps[M.id] && ps[M.id].refertoCopiato){ ps[M.id].refertoCopiato = false; savePatients(ps); }
@@ -28910,7 +28951,7 @@ function conPazientiFermi(fn){
 }
 function apriScheda(nome){
   const e = voce(nome); if(!e) return;
-  M.letto = nome; M.id = e[0];
+  M.letto = nome; M.id = e[0]; copiaScheda = { id:e[0], p:JSON.parse(JSON.stringify(e[1])) };
   // tutto il lavoro prima che la scheda si muova: durante la salita il
   // telefono deve solo spostarla (antibiotici e richieste vengono dalla
   // memoria, vedi calcolaAiuti; se mancano si calcolano a scheda ferma)
