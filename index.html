@@ -18198,14 +18198,13 @@ function composeCuore(){
   const soffioAttivo = !!(c.soffio && c.soffio !== 'nessuno');
   let soffioFrag = '';
   if(soffioAttivo){
-    const foc = c.focolaio || 'non specificato';
-    // ubiquitario: su tutti i focolai ("soffio sistolico 2/6 sec. Levine ubiquitario")
-    const focText = foc === 'mesocardio' ? 'in mesocardio' : foc === 'ubiquitario' ? 'ubiquitario' : `su focolaio ${foc}`;
+    const foc = c.focolaio || '';
+    // ubiquitario: su tutti i focolai ("soffio sistolico 2/6 sec. Levine ubiquitario");
+    // senza focolaio scelto non si scrive niente (solo la scala di Levine)
+    const focText = !foc ? '' : foc === 'mesocardio' ? 'in mesocardio' : foc === 'ubiquitario' ? 'ubiquitario' : `su focolaio ${foc}`;
     // senza l'entità (grado) selezionata, si omette tutta la scala "X/6
     // sec. Levine" invece di lasciare un segnaposto ("_/6 sec.")
-    soffioFrag = c.grado
-      ? `soffio ${c.soffio} ${c.grado}/6 sec. Levine ${focText}`
-      : `soffio ${c.soffio} ${focText}`;
+    soffioFrag = [`soffio ${c.soffio}`, c.grado ? `${c.grado}/6 sec. Levine` : '', focText].filter(Boolean).join(' ');
   }
 
   // se non è stato selezionato/scritto assolutamente nulla, ometti l'intera frase
