@@ -30885,11 +30885,11 @@ function mpPassi(){
       if(i.critico) critici.push({ k:'vis|' + n, letto:n, s, et, stato:'critico', titolo:`${n}, critico`, sotto:'Ancora da vedere oggi', azione:'Fai la visita' });
     } else if(!i.copiato){
       daCopiare++;
-      diari.push({ k:'dia|' + n, id:i.id, letto:n, s, et, stato:i.critico ? 'critico' : 'dacop', titolo:n,
+      diari.push({ k:'dia|' + n, id:i.id, letto:n, s, et, ord:tot, stato:i.critico ? 'critico' : 'dacop', titolo:n,
         sotto:['Diario da copiare', i.pall.esamiDomani && 'esami domani', i.pall.dimOggi ? 'dimissione oggi' : i.pall.dimDomani && 'dimissione domani'].filter(Boolean).join(' · '), azione:'Apri il diario' });
     } else {
       if(s !== RIC) copiati++;
-      fatti.push({ k:'cop|' + n, id:i.id, letto:n, s, et, copiato:true, stato:'cop', titolo:n, sotto:'Diario copiato', azione:'Apri il diario' });
+      fatti.push({ k:'cop|' + n, id:i.id, letto:n, s, et, ord:tot, copiato:true, stato:'cop', titolo:n, sotto:'Diario copiato', azione:'Apri il diario' });
     }
   }));
   const f = leggiFare(), oggi = chiaveGiorno(Date.now()), domani = chiaveGiorno(Date.now() + 864e5);
@@ -31067,12 +31067,13 @@ function mpOggiPC(dati, saluto, frase, pk){
   const gruppi = [
     // Pocket Evolution: il critico non ancora visto sta in cima, finché non lo si vede
     ['Prima il critico', UI_PE ? passi.filter(p => p.k.startsWith('vis|') && p.stato === 'critico') : []],
-    ['Diari da completare e copiare', passi.filter(p => p.k.startsWith('dia|'))],
+    // i letti visti oggi, nell'ordine dei letti: ognuno resta al suo posto,
+    // anche copiato (col baffo), e copiato uno si passa a quello sotto
+    ['Visti oggi', [...passi.filter(p => p.k.startsWith('dia|')), ...fatti].sort((a, b) => a.ord - b.ord)],
     ['Da vedere', passi.filter(p => (p.k.startsWith('vis|') && !(UI_PE && p.stato === 'critico')) || p.k === 'giro' || p.k === 'scegli' || p.k === 'guardia')],
     ['Lettere e consegne', passi.filter(p => !p.k.startsWith('dia|') && !p.k.startsWith('vis|') && p.k !== 'giro' && p.k !== 'scegli' && p.k !== 'guardia')],
-    // i diari copiati in una riga sola, che si apre col clic (mpCopAperti)
-    ['Fatto oggi', [...fattiAltri, ...(mpCopAperti ? fatti : [])]]
-  ].filter(g => g[1].length || (g[0] === 'Fatto oggi' && fatti.length));
+    ['Fatto oggi', fattiAltri]
+  ].filter(g => g[1].length);
   // EO Pocket: in cima i settori (una fila di tessere), scelti come le righe
   mpVoci = [...(pk ? pk.settori : []), ...gruppi.flatMap(g => g[1])];
   // la voce scelta resta la stessa anche se il suo diario cambia stato (copiato ↔ da copiare)
@@ -31116,21 +31117,17 @@ function mpOggiPC(dati, saluto, frase, pk){
       <span class="mp-tessera${p.fattoOk ? ' mp-t-cop' : p.stato ? ' mp-t-' + p.stato : ''}">${p.ico || esc(p.et || '')}</span>
       <span class="mpd-rt"><b>${esc(p.titolo)}${UI_PE ? peRigaNome(p.letto) : ''}</b><small>${esc(p.sotto)}${UI_PE ? peRigaPat(p.letto) : ''}</small></span>${p.copiato || p.fattoOk ? `<i class="mpd-ok">${ICON.ok}</i>` : ''}
     </button>`;
-  const gruppo = ([t, v]) => `<p class="mpd-gr">${t}<span>${UI_PE && t === 'Da vedere' && daVedere ? daVedere - passi.filter(p => p.k.startsWith('vis|') && p.stato === 'critico').length : v.length}</span></p>${v.map(riga).join('')}`;
+  const gruppo = ([t, v]) => `<p class="mpd-gr">${t}<span>${UI_PE && t === 'Da vedere' && daVedere ? daVedere - passi.filter(p => p.k.startsWith('vis|') && p.stato === 'critico').length : t === 'Visti oggi' ? `${fatti.length}/${v.length} copiati` : v.length}</span></p>${v.map(riga).join('')}`;
   const giu = gruppi.filter(g => g[0] === 'Lettere e consegne' || g[0] === 'Fatto oggi');
   const su = gruppi.filter(g => !giu.includes(g));
   // niente più da fare: al posto dell'elenco, "Tutto fatto per oggi"
-  const tutto = !passi.length && tot;
+  const tutto = !passi.length && tot && !fatti.length;
   const lista = $m('#mpd-lista');
   const pos = [...lista.querySelectorAll('.mpd-scorre')].map(x => x.scrollTop);
   lista.classList.toggle('mpd-tutto', !!tutto);
   lista.innerHTML = !mpVoci.length && !tutto ? `<p class="mpd-vuoto">${tot ? 'Niente da fare per oggi.' : 'Nessun paziente in reparto.'}</p>`
     : (tutto ? `<p class="mpd-tuttofatto">${ICON.ok}Tutto fatto per oggi</p>` : su.length ? `<div class="mpd-su mpd-scorre">${su.map(gruppo).join('')}</div>` : '')
-      + (giu.length ? `<div class="mpd-giu">${giu.map(g => g[0] === 'Fatto oggi' ? `<p class="mpd-gr">${g[0]}<span>${fattiAltri.length + fatti.length}</span></p><div class="mpd-cop mpd-scorre">${fattiAltri.map(riga).join('')}${fatti.length ? `
-        <button class="mpd-r mpd-fatto mpd-copiati" data-mp="pc-copiati" aria-expanded="${mpCopAperti}">
-          <span class="mp-tessera mp-t-cop">${ICON.diario}</span>
-          <span class="mpd-rt"><b>${fatti.length} ${fatti.length === 1 ? 'diario copiato' : 'diari copiati'}</b><small>${mpCopAperti ? 'Tocca per chiudere' : 'Tocca per vederli'}</small></span>${ICON.giu}
-        </button>${mpCopAperti ? `<div class="mpd-copiati-in">${fatti.map(riga).join('')}</div>` : ''}` : ''}</div>` : gruppo(g)).join('')}</div>` : '');
+      + (giu.length ? `<div class="mpd-giu">${giu.map(g => g[0] === 'Fatto oggi' ? `<p class="mpd-gr">${g[0]}<span>${fattiAltri.length}</span></p><div class="mpd-cop mpd-scorre">${fattiAltri.map(riga).join('')}</div>` : gruppo(g)).join('')}</div>` : '');
   // in guardia: sotto le tessere, al posto del giro, letti liberi e ricoveri dal PS
   if(pk && pk.guardia){
     const prima = lista.querySelector('.pkd-gu-sx'), y = prima ? prima.scrollTop : 0;
@@ -31784,9 +31781,12 @@ if(UI_MP){
     setTimeout(() => {
       mpTieni = null;
       if(M.vista !== 'home' || !mpDocked() || M.letto !== letto) return;
+      // il prossimo sotto ancora da copiare (i copiati restano al loro posto)
       const resto = mpVoci.filter(v => v.k.startsWith('dia|') && v.letto !== letto);
       const dopo = resto.find(v => ordine.indexOf(v.letto) > k) || resto[0];
-      mpSel = dopo ? dopo.k : null; mpScelto = false; mpOggi();
+      // dopo l'ultimo: il passo che resta (le consegne, la lettera, chi è da vedere)
+      mpSel = dopo ? dopo.k : null; if(!dopo) mpSelLetto = null; mpScelto = false; mpOggi();
+      const r = mpSel && document.querySelector(`#mpd-lista [data-k="${CSS.escape(mpSel)}"]`); if(r) r.scrollIntoView({ block:'nearest' });
     }, mpFermo() ? 0 : 3000);
   }, true);
   // scritto qualcosa nel diario agganciato: l'elenco si riallinea (copiato → da copiare)
