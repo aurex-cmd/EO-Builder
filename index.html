@@ -14765,7 +14765,9 @@ const AGG_CONS_ABBREVIAZIONI = [
   // verbi di richiesta → "R": richiedo, si richiede/richiedono, richiesto/a/i/e,
   // richiedere, chiedo, si chiede/chiedono, chiesto/a/i/e. NON "chiede" da
   // solo ("il figlio chiede se...", "chiede di parlare col medico")
-  [/\bsi\s+richied\w*\s+|\brichiest[aoie]\s+|\brichied(?:o|e|ere|iamo)\s+|\bsi\s+chied(?:e|ono)\s+|\bchied(?:o|iamo)\s+|\bchiest[aoie]\s+/gi, 'R '],
+  // Negati no: "non richiedo indagini", "non si ritiene utile richiedere…"
+  // restano come sono (non sono richieste, niente "non R" né giallo)
+  [/(?<!\bnon\s+(?:[\p{L}'’]+\s+){0,3})(?:\bsi\s+richied\w*\s+|\brichiest[aoie]\s+|\brichied(?:o|e|ere|iamo)\s+|\bsi\s+chied(?:e|ono)\s+|\bchied(?:o|iamo)\s+|\bchiest[aoie]\s+)/giu, 'R '],
   [/\bda\s+R\s+/gi, 'R '],
   // "si richiede inoltre/anche/altresì…": dopo la R non serve
   [/\bR\s+(?:inoltre|anche|altres[iì]|pure|quindi|poi|infine|contestualmente)\s+/g, 'R '],
@@ -15072,7 +15074,9 @@ function aggConsPezzi(testo){
 // "mantiene Amoxi/clav ev -> R RX torace" → giallo solo "R RX torace"
 const AGG_CONS_FINE_RICHIESTA = /\s+(?:come\s+(?:da|indicato|suggerito|consigliato|richiesto|concordato)|su\s+(?:indicazione|consiglio|richiesta|parere|suggerimento)|secondo\s+(?:indicazione|indicazioni|parere|quanto)|per\s+indicazione|da\s+indicazione|dietro\s+(?:indicazione|consiglio)|previa?\s+indicazione|in\s+accordo\s+con|concordat[oa]\s+con)\b/i;
 function aggConsRichiesteHtml(testo, apri, chiudi){
-  const fine = String.raw`(?=\s*(?:,|;|->|→|>|\)|$))`;
+  // anche il punto che chiude la frase ("R RX torace. Comprende…"), non
+  // quello delle abbreviazioni ("R v. neurologica")
+  const fine = String.raw`(?=\s*(?:,|;|->|→|>|\)|$|\.\s*$|\.\s+[A-ZÀ-Ý]))`;
   // 1) R a inizio riga o dopo un separatore: qualsiasi richiesta
   // "R ad amoxi/clav", "R a levofloxacina" (antibiogramma: resistente a)
   // non sono richieste
