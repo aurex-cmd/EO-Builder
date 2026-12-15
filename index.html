@@ -25435,6 +25435,8 @@ XX"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 
   html:not([data-m-orig]) .m-bar-t{ opacity:0; transform:translateY(4px); transition:opacity .2s, transform .2s; }
   html:not([data-m-orig]) .m-bar.m-scorsa .m-bar-t{ opacity:1; transform:none; }
   html[data-m-orig] .m-bar-t{ visibility:hidden; }
+  /* nella visita il nome del letto sta sempre al centro della barra ("Letto 22.1") */
+  html .m-bar .m-bar-t.m-bar-letto{ opacity:1; transform:none; visibility:visible; font-size:17px; font-weight:700; }
   /* titolo e sottotitolo delle pagine: come quelli delle viste di Pocket,
      poi 20px fino al contenuto */
   html[data-ui="minimal"] .m-pag-testa{ margin:0 0 20px; }
@@ -27027,7 +27029,7 @@ function disegna(verso){
   // schermata dei tag col tema dell'app), una domanda alla volta
   temaVisita(M.vista === 'eo' && !UI_MP);
   if(UI_MP) mpPrima();
-  if(M.vista === 'eo'){ $m('#m-main').style.display = 'none'; barra('', ['fatto', 'Fatto']); $m('#m-bar-t').textContent = M.letto || ''; if(UI_PE) peBarraVisita(); if(UI_MP) mpGuida(); return; }
+  if(M.vista === 'eo'){ $m('#m-main').style.display = 'none'; barra('', ['fatto', 'Fatto']); $m('#m-bar-t').textContent = M.letto || ''; $m('#m-bar-t').classList.add('m-bar-letto'); if(UI_PE) peBarraVisita(); if(UI_MP) mpGuida(); return; }
   $m('#m-main').classList.toggle('m-main-home', M.vista === 'home' && !UI_MP);
   // EO Pocket al PC: fuori dalla home il diario agganciato torna al suo posto
   if(!UI_MP && M.vista !== 'home'){ document.documentElement.classList.remove('pk-pc'); mpUndock(); }
