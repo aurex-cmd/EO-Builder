@@ -23794,12 +23794,12 @@ function editorLettereSvuota(){
      questo il margine sopra si divide per lo zoom. Si somma alla dimensione
      del testo scelta in Impostazioni */
   @media (min-width:700px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
-    html[data-ui="minimal"][data-m-eo]{ --m-eo-zoom:1.25; }
+    html[data-ui="minimal"][data-m-eo]{ --m-eo-zoom:1.5; }
     html[data-ui="minimal"][data-m-eo] #clinical-view{ zoom:var(--m-eo-zoom); padding-top:calc((64px + env(safe-area-inset-top,0px)) / var(--m-eo-zoom)); }
     html[data-pe][data-m-eo]:has(.pe-bt-pat) #clinical-view{ padding-top:calc((82px + env(safe-area-inset-top,0px)) / var(--m-eo-zoom)); }
   }
   @media (min-width:960px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
-    html[data-ui="minimal"][data-m-eo]{ --m-eo-zoom:1.4; }
+    html[data-ui="minimal"][data-m-eo]{ --m-eo-zoom:1.7; }
   }
   /* esame obiettivo "notte": schede scure in blu notte, piatte, coi caratteri
      della minimal; i tag restano quelli dell'app (selezionati in teal) */
