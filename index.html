@@ -7665,6 +7665,9 @@ function apriEsameObiettivoInline(ricoveroId){
   clinical.style.display = '';
   contenitore.style.display = '';
   esameObiettivoInlineAperto = true;
+  // P, S, T dell'orientamento in EO Pocket si vedono solo qui: ridisegnati
+  // ora che l'esame risulta aperto nel ricovero
+  renderOrientamento();
   applicaSezioniNascoste(true);
   contenitore.scrollIntoView({behavior:'smooth', block:'start'});
 }
@@ -16445,8 +16448,11 @@ function renderOrientamento(){
   ['orientato', 'discretamente_orientato', 'parzialmente_orientato'].forEach(v => {
     const chip = creaChip(v);
     if(chip) el.appendChild(chip);
-    // con "orientato" acceso, subito dopo: P, S, T, ognuno si accende da sé
-    if(v === 'orientato' && s.has('orientato')) ORIENT_PST.forEach(x => {
+    // con "orientato" acceso, subito dopo: P, S, T, ognuno si accende da sé.
+    // In EO Pocket solo nell'esame obiettivo del ricovero (nel giro non
+    // servono), o se uno è già acceso, per poterlo spegnere
+    const pst = !UI_MINIMAL || esameObiettivoInlineAperto || ORIENT_PST.some(x => s.has(x));
+    if(v === 'orientato' && s.has('orientato') && pst) ORIENT_PST.forEach(x => {
       const o = OPT.coscienzaDescrittori.find(y => y.value === x);
       const b = document.createElement('div');
       b.className = 'chip chip-pst' + (s.has(x) ? ' active' : '');
