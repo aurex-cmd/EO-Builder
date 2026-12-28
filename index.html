@@ -23790,13 +23790,13 @@ function editorLettereSvuota(){
   html[data-m-eo] #clinical-view{ padding-top:calc(64px + env(safe-area-inset-top,0px)); }
   /* tablet in verticale (touch): l'esame obiettivo più grande di suo, non
      le misure del telefono perse in mezzo allo schermo. Lo zoom ingrandisce
-     tutto insieme (tag, caselle, spazi); la barra in alto resta com'è, per
-     questo il margine sopra si divide per lo zoom. Si somma alla dimensione
+     tutto insieme (tag, caselle, spazi), barra in alto compresa, quindi il
+     margine sopra resta quello del telefono (in misure ingrandite). Si somma alla dimensione
      del testo scelta in Impostazioni */
   @media (min-width:700px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
     html[data-ui="minimal"][data-m-eo]{ --m-eo-zoom:1.5; }
-    html[data-ui="minimal"][data-m-eo] #clinical-view{ zoom:var(--m-eo-zoom); padding-top:calc((64px + env(safe-area-inset-top,0px)) / var(--m-eo-zoom)); }
-    html[data-pe][data-m-eo]:has(.pe-bt-pat) #clinical-view{ padding-top:calc((82px + env(safe-area-inset-top,0px)) / var(--m-eo-zoom)); }
+    html[data-ui="minimal"][data-m-eo] #clinical-view,
+    html[data-ui="minimal"][data-m-eo] .m-bar{ zoom:var(--m-eo-zoom); }
   }
   @media (min-width:960px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
     html[data-ui="minimal"][data-m-eo]{ --m-eo-zoom:1.7; }
