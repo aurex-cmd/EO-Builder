@@ -23919,16 +23919,13 @@ function editorLettereSvuota(){
   /* chiuso, il velo sparisce del tutto: Safari su iPhone colora la barra di
      stato con quel che trova fisso in cima, anche se trasparente, e la faceva
      scura anche coi temi chiari (Aurex) */
-  /* sfocata solo la striscia visibile sopra la scheda (sotto basta l'ombra
-     scura): sfocare tutto lo schermo a fine salita faceva scattare il telefono */
-  .m-velo.m-su{ opacity:1; visibility:visible; pointer-events:auto; touch-action:none; transition:opacity .3s, visibility 0s, -webkit-backdrop-filter .25s, backdrop-filter .25s; }
+  .m-velo.m-su{ opacity:1; visibility:visible; pointer-events:auto; touch-action:none; transition:opacity .3s, visibility 0s; }
   /* come la scheda: pronto (trasparente) prima che la salita cominci */
   .m-velo.m-pronta{ visibility:visible; }
   /* mentre la scheda si muove, i letti sotto stanno fermi */
   #m-vista.m-letti-fermi .m-tl{ transition:none !important; }
-  /* niente sfocato mentre la scheda sale o scende (sull'iPhone la faceva
-     scattare): arriva a scheda ferma, e c'è mentre la si trascina */
-  .m-velo:is(.m-sfoca, .m-tutto){ -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  /* dietro la scheda la pagina si scurisce e basta, mai sfocata: sull'iPhone
+     la faceva scattare */
   .m-bar.m-nitida{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
   .m-scheda{ position:fixed; left:0; right:0; bottom:0; top:calc(env(safe-area-inset-top,0px) + 116px); z-index:61; max-width:600px; margin:0 auto; background:var(--m-bg); border-radius:16px 16px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.14); display:flex; flex-direction:column; transform:translateY(105%); visibility:hidden; transition:transform .35s var(--m-salita), visibility 0s linear .35s; font-family:var(--m-scheda); font-size:15px; color:var(--m-ink); }
   /* ferma, la scheda non resta trasformata: su iPhone una scheda fissa
@@ -23941,8 +23938,7 @@ function editorLettereSvuota(){
   .m-scheda.m-pronta{ visibility:visible; will-change:transform; transition:none; }
   .m-scheda.m-su{ transform:none; visibility:visible; transition:transform .5s var(--m-salita), visibility 0s; }
   .m-scheda.m-trascina{ transition:none; }
-  /* trascinandola giù si scopre la pagina: lì serve lo sfocato intero, e
-     l'oscurità cala man mano che la scheda scende */
+  /* trascinandola giù si scopre la pagina: lì il velo copre tutto lo schermo */
   .m-velo.m-tutto{ height:auto; bottom:0; box-shadow:none; clip-path:none; }
   .m-velo.m-velo-segue{ transition:none; }
   .m-s-testa{ position:relative; padding:24px 18px 8px; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; touch-action:none; cursor:grab; }
@@ -29012,11 +29008,10 @@ function apriScheda(nome){
   requestAnimationFrame(() => requestAnimationFrame(() => {
     $m('#m-velo').classList.add('m-su');
     sh.classList.add('m-su');
-    // a scheda ferma: via il livello suo, e torna lo sfocato
+    // a scheda ferma: via il livello suo
     sh._pronta = setTimeout(() => {
       sh.classList.remove('m-pronta'); $m('#m-velo').classList.remove('m-pronta'); $m('#m-vista').classList.remove('m-letti-fermi'); barraNitida(false);
       if(sale && sh.classList.contains('m-su')) bloccaPagina(true);
-      if(sh.classList.contains('m-su')) $m('#m-velo').classList.add('m-sfoca');
     }, 600);
   }));
   // già in memoria: niente da ricalcolare; altrimenti a scheda ben ferma,
@@ -29035,7 +29030,7 @@ function chiudiScheda(){
   if(UI_MP) mpSchedaChiude();
   const sh = $m('#m-scheda');
   clearTimeout(sh._pronta); barraNitida(true); sh._pronta = setTimeout(() => barraNitida(false), 400);
-  sh.classList.remove('m-su', 'm-pronta'); $m('#m-velo').classList.remove('m-su', 'm-sfoca', 'm-pronta'); $m('#m-vista').classList.remove('m-letti-fermi');
+  sh.classList.remove('m-su', 'm-pronta'); $m('#m-velo').classList.remove('m-su', 'm-pronta'); $m('#m-vista').classList.remove('m-letti-fermi');
   document.documentElement.style.overflow = document.body.style.overflow = '';
   clearTimeout($m('#m-scheda')._t);
   // i letti si ridisegnano a scheda già scesa, per non frenarne la discesa
@@ -29961,10 +29956,8 @@ sc.addEventListener('paste', e => {
 });
 // trascina giù la scheda per chiuderla
 const velo = $m('#m-velo');
-// a fine trascinamento lo sfocato torna alla sola striscia in alto (o se ne
-// va con la scheda), con l'oscurità di nuovo piena
-// lo sfocato resta pieno per tutto il trascinamento, come nella rubrica:
-// se ne va solo quando la scheda si chiude
+// il velo resta scuro uguale per tutto il trascinamento: se ne va solo
+// quando la scheda si chiude
 function opacitaVelo(){ return 1; }
 function lasciaVelo(){
   velo.classList.remove('m-velo-segue'); velo.style.opacity = '';
@@ -31119,7 +31112,7 @@ function mpUndock(){
   const s = $m('#m-scheda'); if(!s || !s.classList.contains('mp-dock')) return;
   salvaOra();
   clearTimeout(s._t);
-  s.classList.remove('mp-dock', 'm-su'); $m('#m-velo').classList.remove('m-su', 'm-sfoca');
+  s.classList.remove('mp-dock', 'm-su'); $m('#m-velo').classList.remove('m-su');
   $m('#m-velo').after(s);
   mpDettK = null;
 }
