@@ -23760,6 +23760,9 @@ function editorLettereSvuota(){
     --m-sans:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --m-scheda:'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --m-molla:cubic-bezier(.2,.9,.25,1);
+    /* la scheda del diario: con la molla faceva mezza corsa in tre fotogrammi
+       e sembrava scattare; questa è la curva delle finestre di iOS */
+    --m-salita:cubic-bezier(.32,.72,0,1);
   }
   /* l'app sotto (finestre degli strumenti, pagine) con gli stessi toni, senza
      rilievi; non durante la visita (data-m-orig): lì la schermata dei tag è
@@ -23919,12 +23922,16 @@ function editorLettereSvuota(){
   /* sfocata solo la striscia visibile sopra la scheda (sotto basta l'ombra
      scura): sfocare tutto lo schermo a fine salita faceva scattare il telefono */
   .m-velo.m-su{ opacity:1; visibility:visible; pointer-events:auto; transition:opacity .3s, visibility 0s; }
-  .m-scheda{ position:fixed; left:0; right:0; bottom:0; top:calc(env(safe-area-inset-top,0px) + 116px); z-index:61; max-width:600px; margin:0 auto; background:var(--m-bg); border-radius:16px 16px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.14); display:flex; flex-direction:column; transform:translateY(105%); visibility:hidden; transition:transform .35s var(--m-molla), visibility 0s linear .35s; font-family:var(--m-scheda); font-size:15px; color:var(--m-ink); }
+  .m-scheda{ position:fixed; left:0; right:0; bottom:0; top:calc(env(safe-area-inset-top,0px) + 116px); z-index:61; max-width:600px; margin:0 auto; background:var(--m-bg); border-radius:16px 16px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.14); display:flex; flex-direction:column; transform:translateY(105%); visibility:hidden; transition:transform .35s var(--m-salita), visibility 0s linear .35s; font-family:var(--m-scheda); font-size:15px; color:var(--m-ink); }
   /* ferma, la scheda non resta trasformata: su iPhone una scheda fissa
      trasformata non faceva scorrere il diario (il dito non muoveva niente) */
   /* chiusa, a discesa finita la scheda sparisce del tutto: su iPhone,
      scorrendo la pagina sotto (es. Cambia i tag), restava a metà schermo */
-  .m-scheda.m-su{ transform:none; visibility:visible; transition:transform .4s var(--m-molla), visibility 0s; }
+  /* prima di salire: già disegnata per intero, fuori schermo e su un livello
+     suo, così durante la salita il telefono la sposta e basta. La classe si
+     toglie a scheda ferma (vedi apriScheda) */
+  .m-scheda.m-pronta{ visibility:visible; will-change:transform; transition:none; }
+  .m-scheda.m-su{ transform:none; visibility:visible; transition:transform .5s var(--m-salita), visibility 0s; }
   .m-scheda.m-trascina{ transition:none; }
   /* trascinandola giù si scopre la pagina: lì serve lo sfocato intero, e
      l'oscurità cala man mano che la scheda scende */
@@ -28981,10 +28988,15 @@ function apriScheda(nome){
   // memoria, vedi calcolaAiuti; se mancano si calcolano a scheda ferma)
   conPazientiFermi(() => { D = leggiDiario(M.id); dAperto = D ? componi(D) : ''; eoAperto = D ? D.eo : ''; disegnaScheda(); });
   const sh = $m('#m-scheda');
+  // chiusa (non agganciata al PC, non ancora in discesa): si disegna adesso,
+  // fuori schermo, non al primo fotogramma della salita
+  clearTimeout(sh._pronta);
+  if(!UI_MP && !sh.classList.contains('mp-dock') && getComputedStyle(sh).visibility === 'hidden') sh.classList.add('m-pronta');
   void sh.offsetHeight;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     $m('#m-velo').classList.add('m-su');
     sh.classList.add('m-su');
+    sh._pronta = setTimeout(() => sh.classList.remove('m-pronta'), 600);
   }));
   // già in memoria: niente da ricalcolare; altrimenti a scheda ben ferma,
   // non proprio a fine salita (lì il lavoro si vedeva come uno scatto)
@@ -28997,7 +29009,7 @@ function chiudiScheda(){
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   salvaOra();
   if(UI_MP) mpSchedaChiude();
-  $m('#m-scheda').classList.remove('m-su'); $m('#m-velo').classList.remove('m-su');
+  $m('#m-scheda').classList.remove('m-su', 'm-pronta'); $m('#m-velo').classList.remove('m-su');
   document.documentElement.style.overflow = document.body.style.overflow = '';
   clearTimeout($m('#m-scheda')._t);
   // i letti si ridisegnano a scheda già scesa, per non frenarne la discesa
