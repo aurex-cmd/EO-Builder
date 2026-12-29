@@ -23915,13 +23915,17 @@ function editorLettereSvuota(){
   html[data-ui="minimal"] #toast{ background:var(--m-ink); border-color:var(--m-ink); color:#fff; box-shadow:0 6px 20px rgba(0,0,0,.18); font-family:var(--m-sans); }
 
   /* scheda del letto */
-  .m-velo{ position:fixed; left:0; right:0; top:0; height:calc(env(safe-area-inset-top,0px) + 150px); z-index:60; background:rgba(15,20,28,.22); box-shadow:0 0 0 100vh rgba(15,20,28,.22); clip-path:inset(0 0 -100vh 0); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .3s, visibility 0s linear .3s; will-change:opacity; }
+  .m-velo{ position:fixed; left:0; right:0; top:0; height:calc(env(safe-area-inset-top,0px) + 150px); z-index:60; background:rgba(15,20,28,.22); box-shadow:0 0 0 100vh rgba(15,20,28,.22); clip-path:inset(0 0 -100vh 0); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .3s, visibility 0s linear .3s; will-change:opacity; }
   /* chiuso, il velo sparisce del tutto: Safari su iPhone colora la barra di
      stato con quel che trova fisso in cima, anche se trasparente, e la faceva
      scura anche coi temi chiari (Aurex) */
   /* sfocata solo la striscia visibile sopra la scheda (sotto basta l'ombra
      scura): sfocare tutto lo schermo a fine salita faceva scattare il telefono */
-  .m-velo.m-su{ opacity:1; visibility:visible; pointer-events:auto; transition:opacity .3s, visibility 0s; }
+  .m-velo.m-su{ opacity:1; visibility:visible; pointer-events:auto; transition:opacity .3s, visibility 0s, -webkit-backdrop-filter .25s, backdrop-filter .25s; }
+  /* niente sfocato mentre la scheda sale o scende (sull'iPhone la faceva
+     scattare): arriva a scheda ferma, e c'è mentre la si trascina */
+  .m-velo:is(.m-sfoca, .m-tutto){ -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .m-bar.m-nitida{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
   .m-scheda{ position:fixed; left:0; right:0; bottom:0; top:calc(env(safe-area-inset-top,0px) + 116px); z-index:61; max-width:600px; margin:0 auto; background:var(--m-bg); border-radius:16px 16px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.14); display:flex; flex-direction:column; transform:translateY(105%); visibility:hidden; transition:transform .35s var(--m-salita), visibility 0s linear .35s; font-family:var(--m-scheda); font-size:15px; color:var(--m-ink); }
   /* ferma, la scheda non resta trasformata: su iPhone una scheda fissa
      trasformata non faceva scorrere il diario (il dito non muoveva niente) */
@@ -28980,6 +28984,8 @@ function conPazientiFermi(fn){
   loadPatients = () => copia || (copia = orig());
   try{ return fn(); } finally { loadPatients = orig; }
 }
+// la barra in alto senza sfocato mentre la scheda si muove
+const barraNitida = si => document.querySelectorAll('.m-bar').forEach(b => b.classList.toggle('m-nitida', si));
 function apriScheda(nome){
   const e = voce(nome); if(!e) return;
   M.letto = nome; M.id = e[0]; copiaScheda = { id:e[0], p:JSON.parse(JSON.stringify(e[1])) };
@@ -28990,13 +28996,17 @@ function apriScheda(nome){
   const sh = $m('#m-scheda');
   // chiusa (non agganciata al PC, non ancora in discesa): si disegna adesso,
   // fuori schermo, non al primo fotogramma della salita
-  clearTimeout(sh._pronta);
+  clearTimeout(sh._pronta); barraNitida(true);
   if(!UI_MP && !sh.classList.contains('mp-dock') && getComputedStyle(sh).visibility === 'hidden') sh.classList.add('m-pronta');
   void sh.offsetHeight;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     $m('#m-velo').classList.add('m-su');
     sh.classList.add('m-su');
-    sh._pronta = setTimeout(() => sh.classList.remove('m-pronta'), 600);
+    // a scheda ferma: via il livello suo, e torna lo sfocato
+    sh._pronta = setTimeout(() => {
+      sh.classList.remove('m-pronta'); barraNitida(false);
+      if(sh.classList.contains('m-su')) $m('#m-velo').classList.add('m-sfoca');
+    }, 600);
   }));
   // già in memoria: niente da ricalcolare; altrimenti a scheda ben ferma,
   // non proprio a fine salita (lì il lavoro si vedeva come uno scatto)
@@ -29009,7 +29019,9 @@ function chiudiScheda(){
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   salvaOra();
   if(UI_MP) mpSchedaChiude();
-  $m('#m-scheda').classList.remove('m-su', 'm-pronta'); $m('#m-velo').classList.remove('m-su');
+  const sh = $m('#m-scheda');
+  clearTimeout(sh._pronta); barraNitida(true); sh._pronta = setTimeout(() => barraNitida(false), 400);
+  sh.classList.remove('m-su', 'm-pronta'); $m('#m-velo').classList.remove('m-su', 'm-sfoca');
   document.documentElement.style.overflow = document.body.style.overflow = '';
   clearTimeout($m('#m-scheda')._t);
   // i letti si ridisegnano a scheda già scesa, per non frenarne la discesa
@@ -31091,7 +31103,7 @@ function mpUndock(){
   const s = $m('#m-scheda'); if(!s || !s.classList.contains('mp-dock')) return;
   salvaOra();
   clearTimeout(s._t);
-  s.classList.remove('mp-dock', 'm-su'); $m('#m-velo').classList.remove('m-su');
+  s.classList.remove('mp-dock', 'm-su'); $m('#m-velo').classList.remove('m-su', 'm-sfoca');
   $m('#m-velo').after(s);
   mpDettK = null;
 }
